@@ -41,6 +41,30 @@
       border: 1px solid #e2e8f0;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    .brand-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--blue);
+      letter-spacing: 0.3px;
+    }
+    .btn-company {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #1e293b;
+      cursor: pointer;
+    }
     .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -73,7 +97,7 @@
       gap: 8px;
       align-items: center;
     }
-    select, input[type="date"], input[type="text"], input[type="number"] {
+    select, input[type="date"], input[type="text"], input[type="number"], input[type="email"], input[type="tel"], textarea {
       width: 100%;
       height: 46px;
       padding: 0 12px;
@@ -83,6 +107,11 @@
       border: 1.5px solid var(--border);
       border-radius: 12px;
       font-family: inherit;
+    }
+    textarea {
+      height: 70px;
+      padding: 10px 12px;
+      resize: vertical;
     }
     .btn-site {
       flex-shrink: 0;
@@ -258,19 +287,74 @@
     .field { margin-bottom: 10px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
     .hidden { display: none !important; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 10px; }
+    .logo-preview-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 6px;
+    }
+    .logo-preview {
+      width: 3cm;
+      height: 3cm;
+      object-fit: contain;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      display: block;
+    }
+    .inv-logo-top {
+      width: 3cm;
+      height: 3cm;
+      object-fit: contain;
+      display: block;
+      margin-bottom: 8px;
+    }
+    .inv-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      font-size: 0.86rem;
+      line-height: 1.4;
+    }
+    .inv-client-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-size: 0.86rem;
+      line-height: 1.4;
+    }
+    .inv-footer {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 0.78rem;
+      color: #475569;
+      line-height: 1.45;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-top: 8px; }
     th, td { border-bottom: 1px solid #e2e8f0; padding: 8px 4px; text-align: left; vertical-align: top; }
     @media print {
       .no-print { display: none !important; }
       body { background: #fff; padding: 0; }
       .backdrop { position: static; background: none; display: block !important; padding: 0; }
-      .modal { max-width: none; max-height: none; border-radius: 0; padding: 0; }
+      .modal { max-width: none; max-height: none; border-radius: 0; padding: 12mm; }
+      .inv-logo-top { width: 3cm; height: 3cm; }
     }
   </style>
 </head>
 <body>
   <div class="app no-print">
     <div class="card">
+      <div class="top-bar">
+        <div class="brand-title">AZUL CLEAN</div>
+        <button type="button" class="btn-company" id="btnCompany">⚙ Entreprise / Logo</button>
+      </div>
       <div class="tabs">
         <button type="button" class="tab-btn active" id="tabPassages">Passages</button>
         <button type="button" class="tab-btn" id="tabSpecial">Tâches spéciales</button>
@@ -329,9 +413,59 @@
       <div class="list" id="specialList"></div>
     </div>
 
-    <div class="version-note">AZUL CLEAN · v3.4</div>
+    <div class="version-note">AZUL CLEAN · v3.5</div>
   </div>
 
+  <!-- Modale Entreprise / Logo -->
+  <div class="backdrop no-print" id="companyModal">
+    <div class="modal">
+      <h3 style="margin:0 0 12px;">Informations de l'entreprise</h3>
+      <div class="field">
+        <label class="label" for="compLogoFile">Logo de l'entreprise (affiché en 3 × 3 cm)</label>
+        <input type="file" id="compLogoFile" accept="image/*" />
+        <div class="logo-preview-wrap hidden" id="compLogoPreviewWrap">
+          <img id="compLogoPreview" class="logo-preview" alt="Aperçu logo" />
+          <button type="button" class="btn-danger" id="btnRemoveLogo">Supprimer le logo</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="compName">Nom de l'entreprise</label>
+        <input type="text" id="compName" placeholder="Ex. AZUL CLEAN" />
+      </div>
+      <div class="field">
+        <label class="label" for="compAddress">Adresse</label>
+        <textarea id="compAddress" placeholder="Rue, code postal, ville"></textarea>
+      </div>
+      <div class="prices-grid">
+        <div class="field">
+          <label class="label" for="compPhone">Téléphone</label>
+          <input type="tel" id="compPhone" placeholder="06 00 00 00 00" />
+        </div>
+        <div class="field">
+          <label class="label" for="compEmail">E-mail</label>
+          <input type="email" id="compEmail" placeholder="contact@azulclean.fr" />
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="compSiret">SIRET / SIREN</label>
+        <input type="text" id="compSiret" placeholder="Ex. 123 456 789 00012" />
+      </div>
+      <div class="field">
+        <label class="label" for="compVat">Mention TVA</label>
+        <input type="text" id="compVat" placeholder="TVA non applicable, art. 293 B du CGI" />
+      </div>
+      <div class="field">
+        <label class="label" for="compIban">IBAN / Règlement (optionnel)</label>
+        <input type="text" id="compIban" placeholder="FR76 ... · Paiement à réception" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-light" onclick="closeModal('companyModal')">Annuler</button>
+        <button type="button" class="btn-blue" style="border:none;border-radius:10px;padding:10px 14px;color:#fff;font-weight:700;cursor:pointer;" id="btnSaveCompany">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Site -->
   <div class="backdrop no-print" id="siteModal">
     <div class="modal">
       <h3 style="margin:0 0 12px;" id="siteModalTitle">Nouveau site / client</h3>
@@ -372,6 +506,7 @@
     </div>
   </div>
 
+  <!-- Modale Facture -->
   <div class="backdrop" id="invoiceModal">
     <div class="modal">
       <div id="invoiceBody"></div>
@@ -383,7 +518,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "azul_clean_v34_passages";
+    const STORAGE_KEY = "azul_clean_v35_passages";
     const esc = (s = "") => String(s).replace(/[&<>"']/g, (m) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[m]));
@@ -403,18 +538,36 @@
       };
     }
 
+    function defaultCompany() {
+      return {
+        logo: "",
+        name: "AZUL CLEAN",
+        address: "",
+        phone: "",
+        email: "",
+        siret: "",
+        vat: "TVA non applicable, art. 293 B du CGI",
+        iban: ""
+      };
+    }
+
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("azul_clean_v33_passages");
+        const raw =
+          localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem("azul_clean_v34_passages") ||
+          localStorage.getItem("azul_clean_v33_passages");
         if (raw) {
           const parsed = JSON.parse(raw);
           return {
+            company: { ...defaultCompany(), ...(parsed.company || {}) },
             sites: (parsed.sites || []).map(normalizeSite),
             passages: parsed.passages || []
           };
         }
       } catch (_) {}
       return {
+        company: defaultCompany(),
         sites: [
           normalizeSite({
             id: "site-1",
@@ -430,11 +583,73 @@
 
     let state = loadState();
     let editingSiteId = null;
+    let tempLogo = "";
 
     const saveState = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {} };
     const openModal = (id) => document.getElementById(id).classList.add("open");
     const closeModal = (id) => document.getElementById(id).classList.remove("open");
 
+    /* Entreprise & Logo */
+    function updateLogoPreview(dataUrl) {
+      const wrap = document.getElementById("compLogoPreviewWrap");
+      const img = document.getElementById("compLogoPreview");
+      if (dataUrl) {
+        img.src = dataUrl;
+        wrap.classList.remove("hidden");
+      } else {
+        img.src = "";
+        wrap.classList.add("hidden");
+      }
+    }
+
+    document.getElementById("btnCompany").onclick = () => {
+      const c = state.company || defaultCompany();
+      tempLogo = c.logo || "";
+      document.getElementById("compLogoFile").value = "";
+      updateLogoPreview(tempLogo);
+      document.getElementById("compName").value = c.name || "";
+      document.getElementById("compAddress").value = c.address || "";
+      document.getElementById("compPhone").value = c.phone || "";
+      document.getElementById("compEmail").value = c.email || "";
+      document.getElementById("compSiret").value = c.siret || "";
+      document.getElementById("compVat").value = c.vat || "";
+      document.getElementById("compIban").value = c.iban || "";
+      openModal("companyModal");
+    };
+
+    document.getElementById("compLogoFile").onchange = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        tempLogo = String(reader.result || "");
+        updateLogoPreview(tempLogo);
+      };
+      reader.readAsDataURL(file);
+    };
+
+    document.getElementById("btnRemoveLogo").onclick = () => {
+      tempLogo = "";
+      document.getElementById("compLogoFile").value = "";
+      updateLogoPreview("");
+    };
+
+    document.getElementById("btnSaveCompany").onclick = () => {
+      state.company = {
+        logo: tempLogo,
+        name: document.getElementById("compName").value.trim() || "AZUL CLEAN",
+        address: document.getElementById("compAddress").value.trim(),
+        phone: document.getElementById("compPhone").value.trim(),
+        email: document.getElementById("compEmail").value.trim(),
+        siret: document.getElementById("compSiret").value.trim(),
+        vat: document.getElementById("compVat").value.trim(),
+        iban: document.getElementById("compIban").value.trim()
+      };
+      saveState();
+      closeModal("companyModal");
+    };
+
+    /* Onglets & Tâches */
     const tabPassages = document.getElementById("tabPassages");
     const tabSpecial = document.getElementById("tabSpecial");
     const viewPassages = document.getElementById("viewPassages");
@@ -636,26 +851,53 @@
     document.getElementById("btnInvoice").onclick = () => {
       const site = getCurrentSite();
       if (!site) return;
+      const c = state.company || defaultCompany();
       const items = state.passages.filter((p) => p.siteId === site.id);
       const total = items.reduce((sum, p) => sum + computePassagePrice(site, p.tasks), 0);
+      const today = new Date();
+      const invNumber = `F-${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
       document.getElementById("invoiceBody").innerHTML = `
-        <h3 style="margin:0 0 4px;">Facture — ${esc(site.name)}</h3>
-        ${site.client ? `<div style="font-size:0.9rem;"><strong>Client :</strong> ${esc(site.client)}</div>` : ""}
-        ${site.address ? `<div style="font-size:0.9rem;color:#475569;">${esc(site.address)}</div>` : ""}
-        <div class="muted" style="margin-top:4px;">AZUL CLEAN · ${new Date().toLocaleDateString("fr-FR")}</div>
+        ${c.logo ? `<img src="${c.logo}" class="inv-logo-top" alt="Logo entreprise" />` : ""}
+        <div class="inv-header">
+          <div>
+            <strong style="font-size:1.05rem;">${esc(c.name || "AZUL CLEAN")}</strong><br />
+            ${c.address ? `${esc(c.address).replace(/\n/g, "<br />")}<br />` : ""}
+            ${c.phone ? `Tél. : ${esc(c.phone)}<br />` : ""}
+            ${c.email ? `${esc(c.email)}<br />` : ""}
+            ${c.siret ? `SIRET : ${esc(c.siret)}` : ""}
+          </div>
+          <div style="text-align:right;">
+            <strong style="font-size:1.05rem;">FACTURE</strong><br />
+            N° ${esc(invNumber)}<br />
+            Date : ${today.toLocaleDateString("fr-FR")}
+          </div>
+        </div>
+
+        <div class="inv-client-box">
+          <strong>Client / Site :</strong> ${esc(site.name)}<br />
+          ${site.client ? `<strong>Nom :</strong> ${esc(site.client)}<br />` : ""}
+          ${site.address ? `<strong>Adresse :</strong> ${esc(site.address)}` : ""}
+        </div>
+
         <table>
-          <thead><tr><th>Date</th><th>Missions</th><th style="text-align:right;">Tarif</th></tr></thead>
+          <thead><tr><th>Date</th><th>Missions</th><th style="text-align:right;">Montant</th></tr></thead>
           <tbody>
             ${items.map((p) => {
               const amount = computePassagePrice(site, p.tasks);
               const label = (p.tasks || []).join(", ") || "—";
-              const detail = p.specialDetail ? `<div style="font-size:0.8rem;color:#64748b;">${esc(p.specialDetail)}</div>` : "";
+              const detail = p.specialDetail ? `<div style="font-size:0.78rem;color:#64748b;">${esc(p.specialDetail)}</div>` : "";
               return `<tr><td>${esc(formatDate(p.date))}</td><td>${esc(label)}${detail}</td><td style="text-align:right;">${amount.toFixed(2)} €</td></tr>`;
             }).join("") || `<tr><td colspan="3" class="muted">Aucun passage.</td></tr>`}
           </tbody>
         </table>
-        <div style="text-align:right;font-size:1.1rem;font-weight:800;margin-top:12px;">Total : ${total.toFixed(2)} €</div>
+
+        <div style="text-align:right;font-size:1.15rem;font-weight:800;margin-top:12px;">Total à payer : ${total.toFixed(2)} €</div>
+
+        <div class="inv-footer">
+          ${c.vat ? `<div>${esc(c.vat)}</div>` : ""}
+          ${c.iban ? `<div><strong>Règlement / IBAN :</strong> ${esc(c.iban)}</div>` : ""}
+        </div>
       `;
       openModal("invoiceModal");
     };
