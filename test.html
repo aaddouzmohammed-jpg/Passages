@@ -20,6 +20,9 @@
     .tab-btn { border:none; background:#f1f5f9; padding:11px; border-radius:12px; font-weight:700; cursor:pointer; }
     .tab-btn.active { background:var(--blue); color:#fff; }
     .label { display:block; font-size:.84rem; font-weight:700; margin-bottom:4px; }
+    .label-row { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px; }
+    .opt-toggle { display:inline-flex; align-items:center; gap:4px; font-size:.76rem; font-weight:700; color:var(--blue); cursor:pointer; user-select:none; }
+    .opt-toggle input { width:15px; height:15px; margin:0; accent-color:var(--blue); }
     select,input,textarea { width:100%; height:42px; padding:0 11px; font-size:.92rem; border:1.5px solid var(--border); border-radius:11px; background:#fff; font-family:inherit; }
     textarea { height:62px; padding:9px 11px; }
     .site-meta,.price-summary { margin-top:8px; font-size:.82rem; border-radius:10px; padding:8px 10px; }
@@ -91,7 +94,7 @@
       <div class="list" id="passagesList"></div>
     </div>
     <div class="card hidden" id="viewSpecial"><h2 style="margin:0 0 10px;">Tâches spéciales</h2><div class="list" id="specialList"></div></div>
-    <div class="version-note">AZUL CLEAN · v3.8.1</div>
+    <div class="version-note">AZUL CLEAN · v3.9</div>
   </div>
 
   <div class="backdrop no-print" id="companyModal"><div class="modal">
@@ -132,11 +135,40 @@
     </div>
     <div class="modal-actions"><button type="button" class="btn-light" onclick="closeModal('companyModal')">Annuler</button><button type="button" class="btn-blue" style="border:none;border-radius:10px;padding:10px 14px;color:#fff;font-weight:700;" id="btnSaveCompany">Enregistrer</button></div>
   </div></div>
-    <div class="backdrop no-print" id="siteModal"><div class="modal">
+
+  <div class="backdrop no-print" id="siteModal"><div class="modal">
     <h3 style="margin:0 0 10px;" id="siteModalTitle">Site / client</h3>
     <div class="field"><label class="label">Nom du site / chalet</label><input type="text" id="siteNameInput" /></div>
-    <div class="field"><label class="label">Client (ligne 1)</label><input type="text" id="siteClientInput" /></div>
-    <div class="field"><label class="label">Adresse</label><input type="text" id="siteAddressInput" /></div>
+    <div class="prices-grid">
+      <div class="field">
+        <div class="label-row"><label class="label" for="siteLastNameInput" style="margin:0;">Nom</label><label class="opt-toggle"><input type="checkbox" id="showClientLastName" checked />Facture</label></div>
+        <input type="text" id="siteLastNameInput" placeholder="Nom client / société" />
+      </div>
+      <div class="field">
+        <div class="label-row"><label class="label" for="siteFirstNameInput" style="margin:0;">Prénom</label><label class="opt-toggle"><input type="checkbox" id="showClientFirstName" checked />Facture</label></div>
+        <input type="text" id="siteFirstNameInput" placeholder="Prénom" />
+      </div>
+      <div class="field">
+        <div class="label-row"><label class="label" for="siteEmailInput" style="margin:0;">E-mail</label><label class="opt-toggle"><input type="checkbox" id="showClientEmail" />Facture</label></div>
+        <input type="email" id="siteEmailInput" placeholder="client@exemple.fr" />
+      </div>
+      <div class="field">
+        <div class="label-row"><label class="label" for="sitePhoneInput" style="margin:0;">Téléphone</label><label class="opt-toggle"><input type="checkbox" id="showClientPhone" />Facture</label></div>
+        <input type="tel" id="sitePhoneInput" placeholder="06 00 00 00 00" />
+      </div>
+      <div class="field">
+        <div class="label-row"><label class="label" for="siteSiretInput" style="margin:0;">SIRET</label><label class="opt-toggle"><input type="checkbox" id="showClientSiret" />Facture</label></div>
+        <input type="text" id="siteSiretInput" placeholder="000 000 000 00000" />
+      </div>
+      <div class="field">
+        <div class="label-row"><label class="label" for="siteSirenInput" style="margin:0;">SIREN</label><label class="opt-toggle"><input type="checkbox" id="showClientSiren" />Facture</label></div>
+        <input type="text" id="siteSirenInput" placeholder="000 000 000" />
+      </div>
+    </div>
+    <div class="field">
+      <div class="label-row"><label class="label" for="siteAddressInput" style="margin:0;">Adresse</label><label class="opt-toggle"><input type="checkbox" id="showClientAddress" checked />Facture</label></div>
+      <input type="text" id="siteAddressInput" placeholder="Adresse du client / chalet" />
+    </div>
     <div class="prices-grid">
       <div class="field"><label class="label">Ménage (€)</label><input type="number" id="priceMenage" step="0.01" min="0" value="0" /></div>
       <div class="field"><label class="label">Linge (€)</label><input type="number" id="priceLinge" step="0.01" min="0" value="0" /></div>
@@ -153,12 +185,13 @@
 
   <script>
     const $ = id => document.getElementById(id);
-    const KEY = "azul_clean_v381_passages";
+    const KEY = "azul_clean_v39_passages";
     const esc = (s = "") => String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
     const defComp = () => ({
       logo:"", zoom:1, x:0, y:0,
       name:"AZUL CLEAN", owner:"Mohammed Aaddouz",
-      address:"776 Avenue de l'Aérodrome,\n74190 Passy",
+      address:"776 Avenue de l'Aérodrome,
+74190 Passy",
       phone:"06 68 17 86 55", email:"Aaddouzmohammed@gmail.com",
       invNum:"172", issueDate:"30/11/2026", period:"novembre",
       vatRate:0, vatNote:"TVA non applicable, art. 293 B du CGI",
@@ -170,8 +203,22 @@
     const normSite = s => ({
       id: s.id || ("site-" + Date.now()),
       name: s.name || "Site sans nom",
-      client: s.client || "",
-      address: s.address || "",
+      lastName: s.lastName ?? s.client ?? "",
+      firstName: s.firstName ?? "",
+      email: s.email ?? "",
+      phone: s.phone ?? "",
+      siret: s.siret ?? "",
+      siren: s.siren ?? "",
+      address: s.address ?? "",
+      show: {
+        lastName: s.show?.lastName ?? true,
+        firstName: s.show?.firstName ?? true,
+        email: s.show?.email ?? false,
+        phone: s.show?.phone ?? false,
+        siret: s.show?.siret ?? false,
+        siren: s.show?.siren ?? false,
+        address: s.show?.address ?? true
+      },
       prices: {
         "Ménage": Number(s.prices?.["Ménage"] ?? s.price ?? 0),
         "Linge": Number(s.prices?.["Linge"] ?? 0),
@@ -181,16 +228,16 @@
     });
     function loadState() {
       try {
-        const raw = localStorage.getItem(KEY) || localStorage.getItem("azul_clean_v38_passages") || localStorage.getItem("azul_clean_v37_passages") || localStorage.getItem("azul_clean_v36_passages");
+        const raw = localStorage.getItem(KEY) || localStorage.getItem("azul_clean_v381_passages") || localStorage.getItem("azul_clean_v38_passages") || localStorage.getItem("azul_clean_v37_passages") || localStorage.getItem("azul_clean_v36_passages");
         if (raw) {
           const p = JSON.parse(raw);
-          const sites = Array.isArray(p.sites) && p.sites.length ? p.sites.map(normSite) : [normSite({id:"site-1",name:"Chaleureux Chalet combloux",client:"Linge médiane",address:"210 route de combe combloux",prices:{"Ménage":150,"Linge":64,"Conso":10,"Mission spéciale":0}})];
+          const sites = Array.isArray(p.sites) && p.sites.length ? p.sites.map(normSite) : [normSite({id:"site-1",name:"Chaleureux Chalet combloux",lastName:"Linge médiane",address:"210 route de combe combloux",prices:{"Ménage":150,"Linge":64,"Conso":10,"Mission spéciale":0}})];
           return { company: {...defComp(), ...(p.company || {})}, sites, passages: Array.isArray(p.passages) ? p.passages : [] };
         }
       } catch (_) {}
       return {
         company: defComp(),
-        sites: [normSite({id:"site-1",name:"Chaleureux Chalet combloux",client:"Linge médiane",address:"210 route de combe combloux",prices:{"Ménage":150,"Linge":64,"Conso":10,"Mission spéciale":0}})],
+        sites: [normSite({id:"site-1",name:"Chaleureux Chalet combloux",lastName:"Linge médiane",address:"210 route de combe combloux",prices:{"Ménage":150,"Linge":64,"Conso":10,"Mission spéciale":0}})],
         passages: []
       };
     }
@@ -201,6 +248,20 @@
     window.closeModal = id => $(id).classList.remove("open");
     const fmtDate = iso => { if (!iso) return ""; const [y,m,d] = iso.split("-"); return `${d}/${m}/${y}`; };
     const curSite = () => state.sites.find(s => s.id === $("siteSelect").value) || state.sites[0];
+    const clientLines = s => {
+      if (!s) return [];
+      const sh = s.show || {};
+      const lines = [];
+      const nomPrenom = [sh.lastName && s.lastName, sh.firstName && s.firstName].filter(Boolean).join(" ");
+      if (nomPrenom) lines.push(nomPrenom);
+      if (s.name) lines.push(s.name);
+      if (sh.address && s.address) lines.push(s.address);
+      if (sh.email && s.email) lines.push(`E-mail : ${s.email}`);
+      if (sh.phone && s.phone) lines.push(`Tél : ${s.phone}`);
+      if (sh.siret && s.siret) lines.push(`SIRET : ${s.siret}`);
+      if (sh.siren && s.siren) lines.push(`SIREN : ${s.siren}`);
+      return lines;
+    };
 
     const applyCropTransform = (img, c, boxW) => {
       if (!img) return;
@@ -274,7 +335,8 @@
       };
       save(); closeModal("companyModal");
     };
-        const syncSpecial = () => {
+
+    const syncSpecial = () => {
       const k = $("cbSpecial").checked;
       $("cbSpecial").closest(".task-pill").classList.toggle("checked", k);
       $("specialDetailBox").classList.toggle("hidden", !k);
@@ -308,7 +370,15 @@
     };
     function renderLists() {
       const s = curSite(), id = $("siteSelect").value;
-      $("siteMetaSummary").innerHTML = [s?.client ? `<strong>Client :</strong> ${esc(s.client)}` : "", s?.address ? `<strong>Adresse :</strong> ${esc(s.address)}` : ""].filter(Boolean).join("<br>");
+      const meta = [];
+      const ident = [s?.lastName, s?.firstName].filter(Boolean).join(" ");
+      if (ident) meta.push(`<strong>Client :</strong> ${esc(ident)}`);
+      if (s?.address) meta.push(`<strong>Adresse :</strong> ${esc(s.address)}`);
+      if (s?.email) meta.push(`<strong>E-mail :</strong> ${esc(s.email)}`);
+      if (s?.phone) meta.push(`<strong>Tél :</strong> ${esc(s.phone)}`);
+      if (s?.siret) meta.push(`<strong>SIRET :</strong> ${esc(s.siret)}`);
+      if (s?.siren) meta.push(`<strong>SIREN :</strong> ${esc(s.siren)}`);
+      $("siteMetaSummary").innerHTML = meta.join("<br>");
       $("siteMetaSummary").classList.toggle("hidden", !$("siteMetaSummary").innerHTML);
       $("sitePricesSummary").textContent = s ? `Ménage ${s.prices["Ménage"].toFixed(2)}€ · Linge ${s.prices["Linge"].toFixed(2)}€ · Conso ${s.prices["Conso"].toFixed(2)}€ · Spéciale ${s.prices["Mission spéciale"].toFixed(2)}€` : "";
       const items = state.passages.filter(p => p.siteId === id).slice().reverse();
@@ -325,15 +395,24 @@
     $("siteSelect").onchange = renderLists;
 
     $("btnAddSite").onclick = () => {
-      editingSiteId = null; $("siteModalTitle").textContent = "Nouveau site";
-      $("siteNameInput").value = $("siteClientInput").value = $("siteAddressInput").value = "";
+      editingSiteId = null; $("siteModalTitle").textContent = "Nouveau site / client";
+      $("siteNameInput").value = $("siteLastNameInput").value = $("siteFirstNameInput").value = $("siteEmailInput").value = $("sitePhoneInput").value = $("siteSiretInput").value = $("siteSirenInput").value = $("siteAddressInput").value = "";
+      $("showClientLastName").checked = $("showClientFirstName").checked = $("showClientAddress").checked = true;
+      $("showClientEmail").checked = $("showClientPhone").checked = $("showClientSiret").checked = $("showClientSiren").checked = false;
       $("priceMenage").value = $("priceLinge").value = $("priceConso").value = $("priceSpecial").value = "0";
       openModal("siteModal");
     };
     $("btnEditSite").onclick = () => {
       const s = curSite(); if (!s) return;
-      editingSiteId = s.id; $("siteModalTitle").textContent = "Modifier le site";
-      $("siteNameInput").value = s.name; $("siteClientInput").value = s.client; $("siteAddressInput").value = s.address;
+      editingSiteId = s.id; $("siteModalTitle").textContent = "Modifier le site / client";
+      $("siteNameInput").value = s.name; $("siteLastNameInput").value = s.lastName || ""; $("siteFirstNameInput").value = s.firstName || "";
+      $("siteEmailInput").value = s.email || ""; $("sitePhoneInput").value = s.phone || "";
+      $("siteSiretInput").value = s.siret || ""; $("siteSirenInput").value = s.siren || ""; $("siteAddressInput").value = s.address || "";
+      const sh = s.show || {};
+      $("showClientLastName").checked = sh.lastName !== false; $("showClientFirstName").checked = sh.firstName !== false;
+      $("showClientEmail").checked = !!sh.email; $("showClientPhone").checked = !!sh.phone;
+      $("showClientSiret").checked = !!sh.siret; $("showClientSiren").checked = !!sh.siren;
+      $("showClientAddress").checked = sh.address !== false;
       $("priceMenage").value = s.prices["Ménage"]; $("priceLinge").value = s.prices["Linge"];
       $("priceConso").value = s.prices["Conso"]; $("priceSpecial").value = s.prices["Mission spéciale"];
       openModal("siteModal");
@@ -341,7 +420,17 @@
     $("btnSaveSite").onclick = () => {
       const name = $("siteNameInput").value.trim(); if (!name) return alert("Nom du site requis.");
       const data = {
-        name, client: $("siteClientInput").value.trim(), address: $("siteAddressInput").value.trim(),
+        name,
+        lastName: $("siteLastNameInput").value.trim(), firstName: $("siteFirstNameInput").value.trim(),
+        email: $("siteEmailInput").value.trim(), phone: $("sitePhoneInput").value.trim(),
+        siret: $("siteSiretInput").value.trim(), siren: $("siteSirenInput").value.trim(),
+        address: $("siteAddressInput").value.trim(),
+        show: {
+          lastName: $("showClientLastName").checked, firstName: $("showClientFirstName").checked,
+          email: $("showClientEmail").checked, phone: $("showClientPhone").checked,
+          siret: $("showClientSiret").checked, siren: $("showClientSiren").checked,
+          address: $("showClientAddress").checked
+        },
         prices: { "Ménage": +$("priceMenage").value || 0, "Linge": +$("priceLinge").value || 0, "Conso": +$("priceConso").value || 0, "Mission spéciale": +$("priceSpecial").value || 0 }
       };
       if (editingSiteId) { Object.assign(state.sites.find(s => s.id === editingSiteId) || {}, data); save(); renderSites(); }
@@ -355,19 +444,21 @@
       save(); $("cbSpecial").checked = false; syncSpecial(); renderLists();
     };
     window.delPassage = id => { state.passages = state.passages.filter(p => p.id !== id); save(); renderLists(); };
-        $("btnInvoice").onclick = () => {
+
+    $("btnInvoice").onclick = () => {
       const s = curSite(); if (!s) return;
       const c = state.company, rows = state.passages.filter(p => p.siteId === s.id).flatMap(p => itemLines(s, p));
       const sub = rows.reduce((a, b) => a + b.amount, 0), vatAmt = sub * (Number(c.vatRate || 0) / 100), total = sub + vatAmt;
-      lastInv = {s, c, rows, sub, vatAmt, total};
-      $("invoiceBody").innerHTML = `<div class="inv-sheet"><div class="inv-top"><div class="inv-logo-frame"><img id="invLogoImg" alt="" /></div><div class="inv-company-mid"><strong>${esc(c.name)}</strong><br>${esc(c.owner)}<br>${esc(c.address).replace(/\n/g,"<br>")}<br>${esc(c.phone)}<br>${esc(c.email)}</div><div class="inv-title-big">FACTURE</div></div><div class="inv-meta-row"><div class="inv-meta-box"><strong>N° FACTURE :</strong> ${esc(c.invNum)}<br><strong>DATE D'ÉMISSION :</strong> ${esc(c.issueDate)}<br><strong>PÉRIODE :</strong> ${esc(c.period)}</div><div class="inv-client-box"><strong>CLIENT</strong><br>${esc(s.client)}<br>${esc(s.name)}<br>${esc(s.address)}</div></div><table class="inv-table"><thead><tr><th>DATES</th><th>PRESTATIONS</th><th style="text-align:right;">PRIX</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fmtDate(r.date))}</td><td>${esc(r.label)}</td><td style="text-align:right;">${r.amount.toFixed(2).replace(".",",")} EUROS</td></tr>`).join("") || `<tr><td colspan="3" class="muted">Aucune prestation.</td></tr>`}</tbody></table><table class="inv-totals"><tr><td>SOUS - TOTAL</td><td style="text-align:right;">${sub.toFixed(2).replace(".",",")} euros</td></tr><tr><td>TVA</td><td style="text-align:right;">${vatAmt.toFixed(2).replace(".",",")} euros</td></tr><tr><td><strong>TOTAL À PAYER</strong></td><td style="text-align:right;"><strong>${total.toFixed(2).replace(".",",")} euros</strong></td></tr></table><div class="inv-vat-note">${esc(c.vatNote)}</div><div class="inv-bottom"><div><div class="inv-bottom-hd">RÈGLEMENT PAR VIREMENTS</div><div class="inv-bottom-bd">Titulaire : ${esc(c.holder)}<br>IBAN : ${esc(c.iban)}<br>BIC : ${esc(c.bic)}</div></div><div><div class="inv-bottom-hd">INFORMATIONS ENTREPRISE</div><div class="inv-bottom-bd">SIREN : ${esc(c.siren)}<br>SIRET : ${esc(c.siret)}<br>Activité : ${esc(c.activity)}</div></div></div></div>`;
+      const cLines = clientLines(s);
+      lastInv = {s, c, rows, sub, vatAmt, total, cLines};
+      $("invoiceBody").innerHTML = `<div class="inv-sheet"><div class="inv-top"><div class="inv-logo-frame"><img id="invLogoImg" alt="" /></div><div class="inv-company-mid"><strong>${esc(c.name)}</strong><br>${esc(c.owner)}<br>${esc(c.address).replace(/\n/g,"<br>")}<br>${esc(c.phone)}<br>${esc(c.email)}</div><div class="inv-title-big">FACTURE</div></div><div class="inv-meta-row"><div class="inv-meta-box"><strong>N° FACTURE :</strong> ${esc(c.invNum)}<br><strong>DATE D'ÉMISSION :</strong> ${esc(c.issueDate)}<br><strong>PÉRIODE :</strong> ${esc(c.period)}</div><div class="inv-client-box"><strong>CLIENT</strong><br>${cLines.map(esc).join("<br>")}</div></div><table class="inv-table"><thead><tr><th>DATES</th><th>PRESTATIONS</th><th style="text-align:right;">PRIX</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fmtDate(r.date))}</td><td>${esc(r.label)}</td><td style="text-align:right;">${r.amount.toFixed(2).replace(".",",")} EUROS</td></tr>`).join("") || `<tr><td colspan="3" class="muted">Aucune prestation.</td></tr>`}</tbody></table><table class="inv-totals"><tr><td>SOUS - TOTAL</td><td style="text-align:right;">${sub.toFixed(2).replace(".",",")} euros</td></tr><tr><td>TVA</td><td style="text-align:right;">${vatAmt.toFixed(2).replace(".",",")} euros</td></tr><tr><td><strong>TOTAL À PAYER</strong></td><td style="text-align:right;"><strong>${total.toFixed(2).replace(".",",")} euros</strong></td></tr></table><div class="inv-vat-note">${esc(c.vatNote)}</div><div class="inv-bottom"><div><div class="inv-bottom-hd">RÈGLEMENT PAR VIREMENTS</div><div class="inv-bottom-bd">Titulaire : ${esc(c.holder)}<br>IBAN : ${esc(c.iban)}<br>BIC : ${esc(c.bic)}</div></div><div><div class="inv-bottom-hd">INFORMATIONS ENTREPRISE</div><div class="inv-bottom-bd">SIREN : ${esc(c.siren)}<br>SIRET : ${esc(c.siret)}<br>Activité : ${esc(c.activity)}</div></div></div></div>`;
       openModal("invoiceModal");
       applyCropTransform($("invLogoImg"), c, 120);
     };
     $("btnDownloadPdf").onclick = async () => {
       if (!lastInv) return;
       const jsPDF = window.jspdf?.jsPDF; if (!jsPDF) return window.print();
-      const {s, c, rows, sub, vatAmt, total} = lastInv;
+      const {s, c, rows, sub, vatAmt, total, cLines} = lastInv;
       const doc = new jsPDF({unit:"mm", format:"a4"});
       doc.setFillColor(226,232,240); doc.rect(12,12,186,32,"F");
       const cropped = await buildCroppedLogoDataUrl(c, 360);
@@ -376,10 +467,12 @@
       doc.setFontSize(18); doc.text("FACTURE", 194, 29, {align:"right"});
       doc.setFont("helvetica","normal"); doc.setFontSize(9);
       [c.owner, ...(c.address?c.address.split(/\r?\n/):[]), c.phone, c.email].filter(Boolean).forEach((l,i) => doc.text(l, 46, 24+i*4));
-      doc.rect(12,48,90,22); doc.rect(108,48,90,22);
+      doc.rect(12,48,90,26); doc.rect(108,48,90,26);
       doc.text(`N° FACTURE : ${c.invNum}`, 14, 54); doc.text(`DATE D'EMISSION : ${c.issueDate}`, 14, 60); doc.text(`PERIODE : ${c.period}`, 14, 66);
-      doc.text(`CLIENT : ${s.client}`, 110, 54); doc.text(`${s.name}`, 110, 60); doc.text(`${s.address}`, 110, 66);
-      let y = 78; doc.setFillColor(0,91,150); doc.rect(12,y-5,186,7,"F");
+      doc.setFont("helvetica","bold"); doc.text("CLIENT", 110, 54); doc.setFont("helvetica","normal"); doc.setFontSize(8);
+      (cLines || []).slice(0, 4).forEach((l, i) => doc.text(l, 110, 59 + i * 3.8));
+      doc.setFontSize(9);
+      let y = 82; doc.setFillColor(0,91,150); doc.rect(12,y-5,186,7,"F");
       doc.setTextColor(255,255,255); doc.setFont("helvetica","bold");
       doc.text("DATES", 14, y); doc.text("PRESTATIONS", 52, y); doc.text("PRIX", 194, y, {align:"right"});
       doc.setTextColor(0,0,0); doc.setFont("helvetica","normal"); y += 6;
