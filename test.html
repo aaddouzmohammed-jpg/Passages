@@ -51,7 +51,7 @@
     @media print { .no-print{display:none!important;} body{background:#fff;padding:0;} .backdrop{position:static;display:block!important;} .modal{max-width:none;max-height:none;padding:12mm;} }
   </style>
 </head>
-<body>
+  <body>
   <div class="app no-print">
     <div class="card">
       <div class="top-bar"><div class="brand-title">AZUL CLEAN</div><button type="button" class="btn-company" id="btnCompany">⚙ Entreprise / Logo</button></div>
@@ -104,7 +104,7 @@
   </div></div>
   <div class="backdrop" id="invoiceModal"><div class="modal"><div id="invoiceBody"></div><div class="modal-actions no-print"><button type="button" class="btn-light" onclick="closeModal('invoiceModal')">Fermer</button><button type="button" class="btn-blue" style="border:none;border-radius:10px;padding:10px 14px;color:#fff;font-weight:700;" id="btnDownloadPdf">Télécharger PDF</button><button type="button" class="btn-green" style="border:none;border-radius:10px;padding:10px 14px;color:#fff;font-weight:700;" onclick="window.print()">Imprimer</button></div></div></div>
   <script>
-    const KEY="azul_clean_v36_passages", esc=(s="")=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+        const KEY="azul_clean_v36_passages", esc=(s="")=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
     const defComp=()=>({logo:"",lastName:"",firstName:"",name:"AZUL CLEAN",address:"",phone:"",email:"",siret:"",vat:"TVA non applicable, art. 293 B du CGI",iban:""});
     const normSite=s=>({id:s.id,name:s.name||"",client:s.client||"",address:s.address||"",prices:{Ménage:+(s.prices?.Ménage??s.price??0),Linge:+(s.prices?.Linge??0),Conso:+(s.prices?.Conso??0),"Mission spéciale":+(s.prices?.["Mission spéciale"]??0)}});
     function loadState(){try{const raw=localStorage.getItem(KEY)||localStorage.getItem("azul_clean_v35_passages")||localStorage.getItem("azul_clean_v34_passages")||localStorage.getItem("azul_clean_v33_passages");if(raw){const p=JSON.parse(raw);return{company:{...defComp(),...(p.company||{})},sites:(p.sites||[]).map(normSite),passages:p.passages||[]};}}catch(_){}return{company:defComp(),sites:[normSite({id:"site-1",name:"Résidence Les Pins",prices:{Ménage:60,Linge:15,Conso:10,"Mission spéciale":25}})],passages:[]};}
