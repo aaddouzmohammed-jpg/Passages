@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Passages — AZUL CLEAN</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --border: #e2e8f0;
+      --ok: #0f766e;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand img {
+      width: 42px;
+      height: 42px;
+      object-fit: contain;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      display: none;
+    }
+    .brand-title { font-weight: 700; font-size: 1.05rem; }
+    .brand-sub { font-size: 0.8rem; color: var(--muted); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--primary-dark); }
+    button.danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+    main {
+      max-width: 920px;
+      margin: 18px auto;
+      padding: 0 14px 48px;
+      display: grid;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    input, textarea, select {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fff;
+      font-family: inherit;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: var(--primary-dark);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 30;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 90vh;
+      overflow: auto;
+      padding: 18px;
+      border: 1px solid var(--border);
+    }
+    .invoice-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .total-box {
+      text-align: right;
+      margin-top: 14px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+    @media print {
+      header, .no-print { display: none !important; }
+      body { background: #fff; }
+      .modal-backdrop { position: static; background: none; padding: 0; display: block !important; }
+      .modal { max-height: none; border: none; padding: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img id="headerLogo" alt="Logo AZUL CLEAN" />
+      <div>
+        <div class="brand-title" id="headerCompany">AZUL CLEAN</div>
+        <div class="brand-sub">Suivi des passages &amp; facturation</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" id="btnSettings">⚙ Mes infos / Logo</button>
+      <button type="button" class="primary" id="btnAddSite">+ Site</button>
+      <button type="button" id="btnInvoice">Facture</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Enregistrer un passage</h2>
+      <form id="passageForm" class="grid">
+        <label>
+          Site / Client
+          <select id="passageSite" required></select>
+        </label>
+        <label>
+          Date
+          <input type="date" id="passageDate" required />
+        </label>
+        <label>
+          Tarif (€)
+          <input type="number" step="0.01" min="0" id="passagePrice" required />
+        </label>
+        <label>
+          Note
+          <input type="text" id="passageNote" placeholder="Ex. Vitres, entretien..." />
+        </label>
+        <div style="display:flex;align-items:flex-end;">
+          <button type="submit" class="primary" style="width:100%;">Ajouter le passage</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Sites &amp; clients</h2>
+      <div style="overflow:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Client / Site</th>
+              <th>Adresse</th>
+              <th>Tarif défaut</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="sitesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Historique des passages</h2>
+      <div style="overflow:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Site</th>
+              <th>Note</th>
+              <th>Montant</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="passagesBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Infos entreprise & Logo -->
+  <div class="modal-backdrop" id="settingsModal" aria-hidden="true">
+    <div class="modal">
+      <h2>Mes infos entreprise &amp; Logo</h2>
+      <div class="grid">
+        <label>Nom commercial<input type="text" id="cfgName" /></label>
+        <label>SIRET<input type="text" id="cfgSiret" /></label>
+        <label>TVA intracommunautaire<input type="text" id="cfgTva" /></label>
+        <label>IBAN<input type="text" id="cfgIban" /></label>
+        <label style="grid-column:1/-1;">Adresse<input type="text" id="cfgAddress" /></label>
+        <label style="grid-column:1/-1;">
+          Logo (PNG/JPG)
+          <input type="file" id="cfgLogoFile" accept="image/*" />
+        </label>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <img id="cfgLogoPreview" style="height:54px;border:1px solid var(--border);border-radius:8px;display:none;" alt="Aperçu logo" />
+        <button type="button" class="danger" id="btnClearLogo">Supprimer le logo</button>
+      </div>
+      <div class="row-actions" style="margin-top:16px;justify-content:flex-end;">
+        <button type="button" data-close="settingsModal">Annuler</button>
+        <button type="button" class="primary" id="btnSaveSettings">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Ajout / Edition Site -->
+  <div class="modal-backdrop" id="siteModal" aria-hidden="true">
+    <div class="modal">
+      <h2 id="siteModalTitle">Nouveau site</h2>
+      <input type="hidden" id="siteId" />
+      <div class="grid">
+        <label>Nom du site / client<input type="text" id="siteName" required /></label>
+        <label>Tarif par défaut (€)<input type="number" step="0.01" min="0" id="sitePrice" value="0" /></label>
+        <label style="grid-column:1/-1;">Adresse<input type="text" id="siteAddress" /></label>
+        <label style="grid-column:1/-1;">Infos facturation / notes<textarea id="siteNotes" rows="2"></textarea></label>
+      </div>
+      <div class="row-actions" style="margin-top:16px;justify-content:flex-end;">
+        <button type="button" data-close="siteModal">Annuler</button>
+        <button type="button" class="primary" id="btnSaveSite">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Facture -->
+  <div class="modal-backdrop" id="invoiceModal" aria-hidden="true">
+    <div class="modal">
+      <div class="no-print" style="display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:14px;">
+        <select id="invoiceSiteFilter"></select>
+        <div class="row-actions">
+          <button type="button" class="primary" onclick="window.print()">Imprimer / PDF</button>
+          <button type="button" data-close="invoiceModal">Fermer</button>
+        </div>
+      </div>
+      <div id="invoiceContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "azul_clean_passages_v4";
+
+    const defaultState = () => ({
+      company: {
+        name: "AZUL CLEAN",
+        siret: "",
+        tva: "",
+        iban: "",
+        address: "",
+        logo: ""
+      },
+      sites: [
+        { id: "site-1", name: "Résidence Les Pins", address: "", defaultPrice: 85, notes: "" }
+      ],
+      passages: []
+    });
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          company: { ...defaultState().company, ...(parsed.company || {}) },
+          sites: Array.isArray(parsed.sites) ? parsed.sites : defaultState().sites,
+          passages: Array.isArray(parsed.passages) ? parsed.passages : []
+        };
+      } catch (_) {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+    let draftLogo = state.company.logo || "";
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {
+        alert("Stockage local plein (logo trop lourd). Essayez une image plus petite.");
+      }
+    }
+
+    function escapeHtml(str = "") {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add("open");
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    document.querySelectorAll("[data-close]").forEach((btn) => {
+      btn.addEventListener("click", () => closeModal(btn.dataset.close));
+    });
+
+    function renderAll() {
+      document.getElementById("headerCompany").textContent = state.company.name || "AZUL CLEAN";
+      const hLogo = document.getElementById("headerLogo");
+      if (state.company.logo) {
+        hLogo.src = state.company.logo;
+        hLogo.style.display = "block";
+      } else {
+        hLogo.style.display = "none";
+      }
+
+      const siteSelect = document.getElementById("passageSite");
+      siteSelect.innerHTML = state.sites.map((s) =>
+        `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`
+      ).join("");
+
+      const currentSite = state.sites.find((s) => s.id === siteSelect.value) || state.sites[0];
+      if (currentSite && !document.getElementById("passagePrice").dataset.manual) {
+        document.getElementById("passagePrice").value = currentSite.defaultPrice ?? 0;
+      }
+
+      const sitesBody = document.getElementById("sitesBody");
+      sitesBody.innerHTML = state.sites.length ? state.sites.map((s) => `
+        <tr>
+          <td><strong>${escapeHtml(s.name)}</strong>${s.notes ? `<div class="muted">${escapeHtml(s.notes)}</div>` : ""}</td>
+          <td>${escapeHtml(s.address || "—")}</td>
+          <td><span class="badge">${Number(s.defaultPrice || 0).toFixed(2)} €</span></td>
+          <td class="row-actions">
+            <button type="button" onclick="editSite('${escapeHtml(s.id)}')">Modifier</button>
+            <button type="button" class="danger" onclick="deleteSite('${escapeHtml(s.id)}')">Suppr.</button>
+          </td>
+        </tr>
+      `).join("") : `<tr><td colspan="4" class="muted">Aucun site enregistré.</td></tr>`;
+
+      const passagesBody = document.getElementById("passagesBody");
+      passagesBody.innerHTML = state.passages.length ? state.passages.slice().reverse().map((p) => {
+        const site = state.sites.find((s) => s.id === p.siteId);
+        return `
+          <tr>
+            <td>${escapeHtml(p.date)}</td>
+            <td>${escapeHtml(site ? site.name : "Site supprimé")}</td>
+            <td>${escapeHtml(p.note || "—")}</td>
+            <td><strong>${Number(p.price || 0).toFixed(2)} €</strong></td>
+            <td><button type="button" class="danger" onclick="deletePassage('${escapeHtml(p.id)}')">×</button></td>
+          </tr>
+        `;
+      }).join("") : `<tr><td colspan="5" class="muted">Aucun passage enregistré.</td></tr>`;
+    }
+
+    document.getElementById("passageSite").addEventListener("change", (e) => {
+      const s = state.sites.find((x) => x.id === e.target.value);
+      if (s) {
+        const inp = document.getElementById("passagePrice");
+        delete inp.dataset.manual;
+        inp.value = s.defaultPrice ?? 0;
+      }
+    });
+    document.getElementById("passagePrice").addEventListener("input", (e) => {
+      e.target.dataset.manual = "1";
+    });
+
+    document.getElementById("passageForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const siteId = document.getElementById("passageSite").value;
+      if (!siteId) return alert("Ajoutez d'abord un site.");
+      state.passages.push({
+        id: "p-" + Date.now(),
+        siteId,
+        date: document.getElementById("passageDate").value,
+        price: Number(document.getElementById("passagePrice").value || 0),
+        note: document.getElementById("passageNote").value.trim()
+      });
+      saveState();
+      document.getElementById("passageNote").value = "";
+      renderAll();
+    });
+
+    document.getElementById("btnSettings").addEventListener("click", () => {
+      draftLogo = state.company.logo || "";
+      document.getElementById("cfgName").value = state.company.name || "";
+      document.getElementById("cfgSiret").value = state.company.siret || "";
+      document.getElementById("cfgTva").value = state.company.tva || "";
+      document.getElementById("cfgIban").value = state.company.iban || "";
+      document.getElementById("cfgAddress").value = state.company.address || "";
+      const prev = document.getElementById("cfgLogoPreview");
+      if (draftLogo) { prev.src = draftLogo; prev.style.display = "block"; }
+      else { prev.style.display = "none"; }
+      openModal("settingsModal");
+    });
+
+    document.getElementById("cfgLogoFile").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        draftLogo = String(reader.result || "");
+        const prev = document.getElementById("cfgLogoPreview");
+        prev.src = draftLogo;
+        prev.style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("btnClearLogo").addEventListener("click", () => {
+      draftLogo = "";
+      document.getElementById("cfgLogoFile").value = "";
+      document.getElementById("cfgLogoPreview").style.display = "none";
+    });
+
+    document.getElementById("btnSaveSettings").addEventListener("click", () => {
+      state.company = {
+        name: document.getElementById("cfgName").value.trim() || "AZUL CLEAN",
+        siret: document.getElementById("cfgSiret").value.trim(),
+        tva: document.getElementById("cfgTva").value.trim(),
+        iban: document.getElementById("cfgIban").value.trim(),
+        address: document.getElementById("cfgAddress").value.trim(),
+        logo: draftLogo
+      };
+      saveState();
+      renderAll();
+      closeModal("settingsModal");
+    });
+
+    document.getElementById("btnAddSite").addEventListener("click", () => {
+      document.getElementById("siteModalTitle").textContent = "Nouveau site";
+      document.getElementById("siteId").value = "";
+      document.getElementById("siteName").value = "";
+      document.getElementById("sitePrice").value = "0";
+      document.getElementById("siteAddress").value = "";
+      document.getElementById("siteNotes").value = "";
+      openModal("siteModal");
+    });
+
+    window.editSite = (id) => {
+      const s = state.sites.find((x) => x.id === id);
+      if (!s) return;
+      document.getElementById("siteModalTitle").textContent = "Modifier le site";
+      document.getElementById("siteId").value = s.id;
+      document.getElementById("siteName").value = s.name;
+      document.getElementById("sitePrice").value = s.defaultPrice ?? 0;
+      document.getElementById("siteAddress").value = s.address || "";
+      document.getElementById("siteNotes").value = s.notes || "";
+      openModal("siteModal");
+    };
+
+    window.deleteSite = (id) => {
+      if (!confirm("Supprimer ce site ?")) return;
+      state.sites = state.sites.filter((x) => x.id !== id);
+      saveState();
+      renderAll();
+    };
+
+    window.deletePassage = (id) => {
+      state.passages = state.passages.filter((x) => x.id !== id);
+      saveState();
+      renderAll();
+    };
+
+    document.getElementById("btnSaveSite").addEventListener("click", () => {
+      const name = document.getElementById("siteName").value.trim();
+      if (!name) return alert("Le nom du site est obligatoire.");
+      const id = document.getElementById("siteId").value || ("site-" + Date.now());
+      const payload = {
+        id,
+        name,
+        defaultPrice: Number(document.getElementById("sitePrice").value || 0),
+        address: document.getElementById("siteAddress").value.trim(),
+        notes: document.getElementById("siteNotes").value.trim()
+      };
+      const idx = state.sites.findIndex((x) => x.id === id);
+      if (idx >= 0) state.sites[idx] = payload;
+      else state.sites.push(payload);
+      saveState();
+      renderAll();
+      closeModal("siteModal");
+    });
+
+    function renderInvoice() {
+      const filter = document.getElementById("invoiceSiteFilter").value;
+      const items = state.passages.filter((p) => filter === "ALL" || p.siteId === filter);
+      const total = items.reduce((sum, p) => sum + Number(p.price || 0), 0);
+      const c = state.company;
+      document.getElementById("invoiceContent").innerHTML = `
+        <div class="invoice-header">
+          <div>
+            ${c.logo ? `<img src="${c.logo}" style="height:52px;margin-bottom:6px;" alt="Logo" /><br/>` : ""}
+            <strong>${escapeHtml(c.name)}</strong><br/>
+            <span class="muted">${escapeHtml(c.address)}</span><br/>
+            <span class="muted">${c.siret ? "SIRET : " + escapeHtml(c.siret) + " · " : ""}${c.tva ? "TVA : " + escapeHtml(c.tva) : ""}</span>
+          </div>
+          <div style="text-align:right;">
+            <strong>FACTURE / RELEVÉ</strong><br/>
+            <span class="muted">Date : ${new Date().toLocaleDateString("fr-FR")}</span>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>Date</th><th>Site</th><th>Note</th><th>Montant</th></tr></thead>
+          <tbody>
+            ${items.map((p) => {
+              const s = state.sites.find((x) => x.id === p.siteId);
+              return `<tr><td>${escapeHtml(p.date)}</td><td>${escapeHtml(s ? s.name : "Site")}</td><td>${escapeHtml(p.note || "—")}</td><td>${Number(p.price || 0).toFixed(2)} €</td></tr>`;
+            }).join("") || `<tr><td colspan="4" class="muted">Aucun passage sélectionné.</td></tr>`}
+          </tbody>
+        </table>
+        <div class="total-box">Total : ${total.toFixed(2)} €</div>
+        ${c.iban ? `<div class="muted" style="margin-top:10px;">IBAN : ${escapeHtml(c.iban)}</div>` : ""}
+      `;
+    }
+
+    document.getElementById("btnInvoice").addEventListener("click", () => {
+      const sel = document.getElementById("invoiceSiteFilter");
+      sel.innerHTML = `<option value="ALL">Tous les sites</option>` + state.sites.map((s) =>
+        `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`
+      ).join("");
+      renderInvoice();
+      openModal("invoiceModal");
+    });
+    document.getElementById("invoiceSiteFilter").addEventListener("change", renderInvoice);
+
+    document.getElementById("passageDate").value = new Date().toISOString().slice(0, 10);
+    renderAll();
+  </script>
+</body>
+</html>
