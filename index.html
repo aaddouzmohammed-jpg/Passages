@@ -26,7 +26,6 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      -webkit-font-smoothing: antialiased;
     }
     .app {
       max-width: 480px;
@@ -39,8 +38,8 @@
       background: var(--card);
       border-radius: var(--radius);
       padding: 16px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
       border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
     .tabs {
       display: grid;
@@ -57,11 +56,10 @@
       padding: 12px 10px;
       border-radius: 12px;
       cursor: pointer;
-      transition: background 0.15s, color 0.15s;
     }
     .tab-btn.active {
       background: var(--blue);
-      color: #ffffff;
+      color: #fff;
     }
     .label {
       display: block;
@@ -77,9 +75,6 @@
     }
     select, input[type="date"], input[type="text"], input[type="number"] {
       width: 100%;
-      max-width: 100%;
-      min-width: 0;
-      display: block;
       height: 46px;
       padding: 0 12px;
       font-size: 0.96rem;
@@ -88,22 +83,6 @@
       border: 1.5px solid var(--border);
       border-radius: 12px;
       font-family: inherit;
-      -webkit-appearance: none;
-      appearance: none;
-    }
-    select {
-      background-image: linear-gradient(45deg, transparent 50%, #475569 50%),
-                        linear-gradient(135deg, #475569 50%, transparent 50%);
-      background-position: calc(100% - 18px) calc(50% - 3px),
-                           calc(100% - 12px) calc(50% - 3px);
-      background-size: 6px 6px, 6px 6px;
-      background-repeat: no-repeat;
-      padding-right: 34px;
-    }
-    input[type="date"] {
-      -webkit-appearance: none;
-      appearance: none;
-      line-height: 44px;
     }
     .btn-site {
       flex-shrink: 0;
@@ -112,7 +91,6 @@
       border-radius: 12px;
       border: 1.5px solid #e2e8f0;
       background: #f8fafc;
-      color: #0f172a;
       font-size: 0.92rem;
       font-weight: 700;
       cursor: pointer;
@@ -121,34 +99,28 @@
       margin: 0 0 10px;
       font-size: 1.25rem;
       font-weight: 800;
-      color: #0f172a;
     }
     .tasks-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
-      margin: 12px 0 12px;
+      margin: 12px 0;
     }
     .task-pill {
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 10px 6px;
+      padding: 10px 8px;
       border-radius: 12px;
-      border: 1.5px solid #cbd5e1;
-      background: #ffffff;
-      color: #0f172a;
-      font-size: 0.85rem;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      font-size: 0.86rem;
       font-weight: 700;
       cursor: pointer;
       user-select: none;
-      transition: all 0.15s;
-      text-align: center;
     }
-    .task-pill input {
-      display: none;
-    }
+    .task-pill input { display: none; }
     .task-pill .dot {
       width: 15px;
       height: 15px;
@@ -157,9 +129,9 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      flex-shrink: 0;
       font-size: 10px;
       color: #fff;
+      flex-shrink: 0;
     }
     .task-pill.checked {
       border-color: var(--blue);
@@ -170,10 +142,7 @@
       background: var(--blue);
       border-color: var(--blue);
     }
-    .task-pill.checked .dot::after {
-      content: "✓";
-      font-weight: 800;
-    }
+    .task-pill.checked .dot::after { content: "✓"; font-weight: 800; }
     .special-box {
       background: #fffbeb;
       border: 1.5px solid #fde68a;
@@ -181,15 +150,8 @@
       padding: 10px 12px;
       margin-bottom: 12px;
     }
-    .special-box .label {
-      color: #92400e;
-      font-size: 0.85rem;
-      margin-bottom: 6px;
-    }
-    .special-box input[type="text"] {
-      border-color: #fcd34d;
-      height: 44px;
-    }
+    .special-box .label { color: #92400e; font-size: 0.86rem; margin-bottom: 6px; }
+    .special-box input { border-color: #fcd34d; height: 44px; }
     .btn-block {
       width: 100%;
       border: none;
@@ -207,7 +169,7 @@
     .btn-green:hover { background: var(--green-hover); }
     .btn-light {
       background: #f1f5f9;
-      color: #0f172a;
+      color: var(--text);
       border: 1px solid #e2e8f0;
       padding: 10px 14px;
       border-radius: 10px;
@@ -223,14 +185,8 @@
       font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
-      flex-shrink: 0;
     }
-    .list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 10px;
-    }
+    .list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
     .item {
       display: flex;
       justify-content: space-between;
@@ -241,12 +197,7 @@
       border-radius: 12px;
       background: #f8fafc;
     }
-    .tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      margin-top: 4px;
-    }
+    .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
     .tag {
       font-size: 0.75rem;
       font-weight: 700;
@@ -255,26 +206,10 @@
       background: var(--blue-soft);
       color: var(--blue);
     }
-    .tag.special {
-      background: #fef3c7;
-      color: #92400e;
-    }
-    .special-note {
-      font-size: 0.82rem;
-      color: #92400e;
-      margin-top: 4px;
-      font-weight: 600;
-    }
-    .muted {
-      color: var(--muted);
-      font-size: 0.86rem;
-    }
-    .version-note {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.75rem;
-      margin-top: 2px;
-    }
+    .tag.special { background: #fef3c7; color: #92400e; }
+    .special-note { font-size: 0.82rem; color: #92400e; margin-top: 4px; font-weight: 600; }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+    .version-note { text-align: center; color: var(--muted); font-size: 0.75rem; }
     .backdrop {
       position: fixed;
       inset: 0;
@@ -295,14 +230,8 @@
       border-radius: 16px;
       padding: 18px;
     }
-    .modal h3 { margin: 0 0 12px; font-size: 1.15rem; }
     .field { margin-bottom: 10px; }
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 14px;
-    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
     .hidden { display: none !important; }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 10px; }
     th, td { border-bottom: 1px solid #e2e8f0; padding: 8px 4px; text-align: left; vertical-align: top; }
@@ -321,7 +250,6 @@
         <button type="button" class="tab-btn active" id="tabPassages">Passages</button>
         <button type="button" class="tab-btn" id="tabSpecial">Tâches spéciales</button>
       </div>
-
       <label class="label" for="siteSelect">Choisir un site / client</label>
       <div class="site-row">
         <select id="siteSelect"></select>
@@ -334,7 +262,7 @@
       <label class="label" for="dateInput">Ajouter une date de passage</label>
       <input type="date" id="dateInput" />
 
-      <div class="tasks-grid" id="tasksGrid">
+      <div class="tasks-grid">
         <label class="task-pill checked">
           <input type="checkbox" value="Ménage" checked />
           <span class="dot"></span>
@@ -350,7 +278,7 @@
           <span class="dot"></span>
           <span>Conso</span>
         </label>
-        <label class="task-pill" id="pillSpecial">
+        <label class="task-pill">
           <input type="checkbox" id="cbSpecial" value="Mission spéciale" />
           <span class="dot"></span>
           <span>Mission spéciale</span>
@@ -364,13 +292,12 @@
 
       <button type="button" class="btn-block btn-blue" id="btnAddDate">+ Ajouter la date</button>
       <button type="button" class="btn-block btn-green" id="btnInvoice">Facture</button>
-
       <div class="list" id="passagesList"></div>
     </div>
 
     <div class="card hidden" id="viewSpecial">
       <h2>Tâches spéciales</h2>
-      <p class="muted" style="margin-top:0;">Liste des passages où <strong>Mission spéciale</strong> est cochée pour ce site.</p>
+      <p class="muted" style="margin-top:0;">Passages avec <strong>Mission spéciale</strong> pour ce site.</p>
       <div class="list" id="specialList"></div>
     </div>
 
@@ -379,7 +306,7 @@
 
   <div class="backdrop no-print" id="siteModal">
     <div class="modal">
-      <h3>Nouveau site / client</h3>
+      <h3 style="margin:0 0 12px;">Nouveau site / client</h3>
       <div class="field">
         <label class="label" for="newSiteName">Nom du site / client</label>
         <input type="text" id="newSiteName" placeholder="Ex. Résidence Les Pins" />
@@ -406,35 +333,23 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "azul_clean_v3_passages";
+    const STORAGE_KEY = "azul_clean_v32_passages";
+    const esc = (s = "") => String(s).replace(/[&<>"']/g, (m) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) return JSON.parse(raw);
       } catch (_) {}
-      return {
-        sites: [
-          { id: "site-1", name: "Résidence Les Pins", price: 85 }
-        ],
-        passages: []
-      };
+      return { sites: [{ id: "site-1", name: "Résidence Les Pins", price: 85 }], passages: [] };
     }
-
     let state = loadState();
+    const saveState = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {} };
 
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-    }
-
-    function esc(s = "") {
-      return String(s).replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
-    }
-
-    function openModal(id) { document.getElementById(id).classList.add("open"); }
-    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    const openModal = (id) => document.getElementById(id).classList.add("open");
+    const closeModal = (id) => document.getElementById(id).classList.remove("open");
 
     const tabPassages = document.getElementById("tabPassages");
     const tabSpecial = document.getElementById("tabSpecial");
@@ -448,27 +363,23 @@
       const checked = cbSpecial.checked;
       cbSpecial.closest(".task-pill").classList.toggle("checked", checked);
       specialDetailBox.classList.toggle("hidden", !checked);
-      if (checked) {
-        specialDetailInput.focus();
-      } else {
-        specialDetailInput.value = "";
-      }
+      if (checked) specialDetailInput.focus();
+      else specialDetailInput.value = "";
     }
 
-    tabPassages.addEventListener("click", () => {
+    tabPassages.onclick = () => {
       tabPassages.classList.add("active");
       tabSpecial.classList.remove("active");
       viewPassages.classList.remove("hidden");
       viewSpecial.classList.add("hidden");
-    });
-
-    tabSpecial.addEventListener("click", () => {
+    };
+    tabSpecial.onclick = () => {
       tabSpecial.classList.add("active");
       tabPassages.classList.remove("active");
       viewSpecial.classList.remove("hidden");
       viewPassages.classList.add("hidden");
       renderLists();
-    });
+    };
 
     document.querySelectorAll(".task-pill input").forEach((cb) => {
       cb.addEventListener("change", () => {
@@ -477,25 +388,19 @@
       });
     });
 
-    function renderSites() {
-      const sel = document.getElementById("siteSelect");
-      const current = sel.value;
-      sel.innerHTML = state.sites.map((s) =>
-        `<option value="${esc(s.id)}">${esc(s.name)}</option>`
-      ).join("");
-      if (state.sites.some((s) => s.id === current)) sel.value = current;
-      renderLists();
-    }
+    const formatDate = (iso) => {
+      if (!iso) return "";
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    };
 
-    function renderPassageCard(p) {
+    function renderCard(p) {
       return `
         <div class="item">
           <div>
             <strong>${esc(formatDate(p.date))}</strong>
             <div class="tags">
-              ${(p.tasks || []).map((t) =>
-                `<span class="tag ${t === 'Mission spéciale' ? 'special' : ''}">${esc(t)}</span>`
-              ).join("")}
+              ${(p.tasks || []).map((t) => `<span class="tag ${t === "Mission spéciale" ? "special" : ""}">${esc(t)}</span>`).join("")}
             </div>
             ${p.specialDetail ? `<div class="special-note">↳ ${esc(p.specialDetail)}</div>` : ""}
           </div>
@@ -507,34 +412,33 @@
     function renderLists() {
       const siteId = document.getElementById("siteSelect").value;
       const items = state.passages.filter((p) => p.siteId === siteId).slice().reverse();
-
-      const pList = document.getElementById("passagesList");
-      pList.innerHTML = items.length
-        ? items.map(renderPassageCard).join("")
+      document.getElementById("passagesList").innerHTML = items.length
+        ? items.map(renderCard).join("")
         : `<div class="muted" style="text-align:center;padding:8px 0;">Aucune date enregistrée pour ce site.</div>`;
 
       const specials = items.filter((p) => (p.tasks || []).includes("Mission spéciale"));
-      const sList = document.getElementById("specialList");
-      sList.innerHTML = specials.length
-        ? specials.map(renderPassageCard).join("")
+      document.getElementById("specialList").innerHTML = specials.length
+        ? specials.map(renderCard).join("")
         : `<div class="muted" style="text-align:center;padding:8px 0;">Aucune mission spéciale pour ce site.</div>`;
     }
 
-    function formatDate(iso) {
-      if (!iso) return "";
-      const [y, m, d] = iso.split("-");
-      return `${d}/${m}/${y}`;
+    function renderSites() {
+      const sel = document.getElementById("siteSelect");
+      const current = sel.value;
+      sel.innerHTML = state.sites.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+      if (state.sites.some((s) => s.id === current)) sel.value = current;
+      renderLists();
     }
 
-    document.getElementById("siteSelect").addEventListener("change", renderLists);
+    document.getElementById("siteSelect").onchange = renderLists;
 
-    document.getElementById("btnAddSite").addEventListener("click", () => {
+    document.getElementById("btnAddSite").onclick = () => {
       document.getElementById("newSiteName").value = "";
       document.getElementById("newSitePrice").value = "0";
       openModal("siteModal");
-    });
+    };
 
-    document.getElementById("btnSaveSite").addEventListener("click", () => {
+    document.getElementById("btnSaveSite").onclick = () => {
       const name = document.getElementById("newSiteName").value.trim();
       if (!name) return alert("Entrez le nom du site / client.");
       const price = Number(document.getElementById("newSitePrice").value || 0);
@@ -545,29 +449,21 @@
       document.getElementById("siteSelect").value = id;
       renderLists();
       closeModal("siteModal");
-    });
+    };
 
-    document.getElementById("btnAddDate").addEventListener("click", () => {
+    document.getElementById("btnAddDate").onclick = () => {
       const siteId = document.getElementById("siteSelect").value;
       const date = document.getElementById("dateInput").value;
       if (!siteId) return alert("Ajoutez d'abord un site.");
       if (!date) return alert("Choisissez une date.");
       const tasks = Array.from(document.querySelectorAll(".task-pill input:checked")).map((cb) => cb.value);
       const specialDetail = cbSpecial.checked ? specialDetailInput.value.trim() : "";
-
-      state.passages.push({
-        id: "p-" + Date.now(),
-        siteId,
-        date,
-        tasks,
-        specialDetail
-      });
+      state.passages.push({ id: "p-" + Date.now(), siteId, date, tasks, specialDetail });
       saveState();
-
       cbSpecial.checked = false;
       syncSpecialUI();
       renderLists();
-    });
+    };
 
     window.deletePassage = (id) => {
       state.passages = state.passages.filter((p) => p.id !== id);
@@ -575,14 +471,14 @@
       renderLists();
     };
 
-    document.getElementById("btnInvoice").addEventListener("click", () => {
+    document.getElementById("btnInvoice").onclick = () => {
       const siteId = document.getElementById("siteSelect").value;
       const site = state.sites.find((s) => s.id === siteId);
       if (!site) return;
       const items = state.passages.filter((p) => p.siteId === siteId);
       const total = items.length * Number(site.price || 0);
       document.getElementById("invoiceBody").innerHTML = `
-        <h3>Facture — ${esc(site.name)}</h3>
+        <h3 style="margin:0 0 4px;">Facture — ${esc(site.name)}</h3>
         <div class="muted">AZUL CLEAN · ${new Date().toLocaleDateString("fr-FR")}</div>
         <table>
           <thead><tr><th>Date</th><th>Missions</th><th style="text-align:right;">Tarif</th></tr></thead>
@@ -590,22 +486,14 @@
             ${items.map((p) => {
               const label = (p.tasks || []).join(", ") || "—";
               const detail = p.specialDetail ? `<div style="font-size:0.8rem;color:#64748b;">${esc(p.specialDetail)}</div>` : "";
-              return `
-                <tr>
-                  <td>${esc(formatDate(p.date))}</td>
-                  <td>${esc(label)}${detail}</td>
-                  <td style="text-align:right;">${Number(site.price || 0).toFixed(2)} €</td>
-                </tr>
-              `;
+              return `<tr><td>${esc(formatDate(p.date))}</td><td>${esc(label)}${detail}</td><td style="text-align:right;">${Number(site.price || 0).toFixed(2)} €</td></tr>`;
             }).join("") || `<tr><td colspan="3" class="muted">Aucun passage.</td></tr>`}
           </tbody>
         </table>
-        <div style="text-align:right;font-size:1.1rem;font-weight:800;margin-top:12px;">
-          Total : ${total.toFixed(2)} €
-        </div>
+        <div style="text-align:right;font-size:1.1rem;font-weight:800;margin-top:12px;">Total : ${total.toFixed(2)} €</div>
       `;
       openModal("invoiceModal");
-    });
+    };
 
     document.getElementById("dateInput").value = new Date().toISOString().slice(0, 10);
     syncSpecialUI();
