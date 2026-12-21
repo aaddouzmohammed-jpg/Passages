@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Passages" />
+  <title>Suivi des passages</title>
+  <style>
+    :root {
+      --bg: #eef3f8;
+      --card: #ffffff;
+      --text: #0f2942;
+      --muted: #5a7188;
+      --primary: #0b6fb0;
+      --primary-hover: #085a8f;
+      --pill-bg: #e6eef5;
+      --border: #d5e0ea;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: max(16px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+    }
+
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 6px 24px rgba(15, 41, 66, 0.06);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .tab {
+      border: 0;
+      border-radius: 14px;
+      padding: 14px 12px;
+      font-size: 16px;
+      font-weight: 600;
+      background: var(--pill-bg);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .tab.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    label {
+      display: block;
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    select, input[type="date"], input[type="text"] {
+      width: 100%;
+      padding: 14px 14px;
+      font-size: 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      width: 100%;
+      border: 0;
+      border-radius: 14px;
+      padding: 15px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      margin-top: 12px;
+    }
+
+    .btn-primary:active { background: var(--primary-hover); }
+
+    .btn-secondary {
+      background: var(--pill-bg);
+      color: var(--text);
+      padding: 12px 14px;
+      font-size: 14px;
+      width: auto;
+      white-space: nowrap;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #f9fbfd;
+    }
+
+    .item-meta {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .btn-del {
+      border: 0;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .muted { color: var(--muted); font-size: 14px; }
+
+    .footer-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .footer-actions .btn {
+      flex: 1;
+      min-width: 140px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="card">
+      <div class="tabs" role="tablist">
+        <button id="tab-passages" class="tab active" type="button">Passages</button>
+        <button id="tab-tasks" class="tab" type="button">Tâches spéciales</button>
+      </div>
+
+      <label for="site-select">Choisir un site / client</label>
+      <div class="row">
+        <select id="site-select"></select>
+        <button id="btn-add-site" class="btn btn-secondary" type="button">+ Site</button>
+      </div>
+    </section>
+
+    <section id="panel-passages" class="card">
+      <h2>Dates de passage</h2>
+      <label for="passage-date">Ajouter une date de passage</label>
+      <input id="passage-date" type="date" />
+      <button id="btn-add-passage" class="btn btn-primary" type="button">+ Ajouter la date</button>
+      <div id="passages-list" class="list"></div>
+    </section>
+
+    <section id="panel-tasks" class="card" style="display:none;">
+      <h2>Tâches spéciales</h2>
+      <label for="task-input">Description de la tâche</label>
+      <input id="task-input" type="text" placeholder="Ex. Nettoyage vitres, décapage..." />
+      <label for="task-date" style="margin-top:12px;">Date prévue</label>
+      <input id="task-date" type="date" />
+      <button id="btn-add-task" class="btn btn-primary" type="button">+ Ajouter la tâche</button>
+      <div id="tasks-list" class="list"></div>
+    </section>
+
+    <section class="card footer-actions">
+      <button id="btn-export" class="btn btn-secondary" type="button">Exporter CSV</button>
+      <button id="btn-reset" class="btn btn-secondary" type="button" style="color:var(--danger);">Réinitialiser</button>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "suivi_passages_v1";
+    const todayISO = () => new Date().toISOString().slice(0, 10);
+
+    const defaultData = {
+      activeTab: "passages",
+      selectedSite: "",
+      sites: [],
+      passages: [],
+      tasks: []
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...defaultData };
+        return { ...defaultData, ...JSON.parse(raw) };
+      } catch {
+        return { ...defaultData };
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function formatFr(iso) {
+      if (!iso) return "";
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function render() {
+      const isPassages = state.activeTab === "passages";
+      document.getElementById("tab-passages").classList.toggle("active", isPassages);
+      document.getElementById("tab-tasks").classList.toggle("active", !isPassages);
+      document.getElementById("panel-passages").style.display = isPassages ? "block" : "none";
+      document.getElementById("panel-tasks").style.display = isPassages ? "none" : "block";
+
+      const select = document.getElementById("site-select");
+      select.innerHTML = "";
+      if (!state.sites.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Aucun site — touchez + Site";
+        select.appendChild(opt);
+      } else {
+        state.sites.forEach((site) => {
+          const opt = document.createElement("option");
+          opt.value = site;
+          opt.textContent = site;
+          if (site === state.selectedSite) opt.selected = true;
+          select.appendChild(opt);
+        });
+        if (!state.selectedSite) {
+          state.selectedSite = state.sites[0];
+          select.value = state.selectedSite;
+        }
+      }
+
+      const site = state.selectedSite;
+      const pList = document.getElementById("passages-list");
+      const sitePassages = state.passages
+        .filter((p) => p.site === site)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      pList.innerHTML = sitePassages.length
+        ? sitePassages.map((p) => `
+            <div class="item">
+              <div>
+                <strong>${formatFr(p.date)}</strong>
+                <div class="item-meta">${p.site}</div>
+              </div>
+              <button class="btn-del" type="button" onclick="deletePassage('${p.id}')">Suppr.</button>
+            </div>
+          `).join("")
+        : `<p class="muted">Aucune date enregistrée pour ce site.</p>`;
+
+      const tList = document.getElementById("tasks-list");
+      const siteTasks = state.tasks
+        .filter((t) => t.site === site)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      tList.innerHTML = siteTasks.length
+        ? siteTasks.map((t) => `
+            <div class="item">
+              <div>
+                <strong>${t.label}</strong>
+                <div class="item-meta">${t.site} — ${formatFr(t.date)}</div>
+              </div>
+              <button class="btn-del" type="button" onclick="deleteTask('${t.id}')">Suppr.</button>
+            </div>
+          `).join("")
+        : `<p class="muted">Aucune tâche spéciale pour ce site.</p>`;
+    }
+
+    window.deletePassage = (id) => {
+      state.passages = state.passages.filter((p) => p.id !== id);
+      saveState();
+      render();
+    };
+
+    window.deleteTask = (id) => {
+      state.tasks = state.tasks.filter((t) => t.id !== id);
+      saveState();
+      render();
+    };
+
+    document.getElementById("tab-passages").onclick = () => {
+      state.activeTab = "passages";
+      saveState();
+      render();
+    };
+
+    document.getElementById("tab-tasks").onclick = () => {
+      state.activeTab = "tasks";
+      saveState();
+      render();
+    };
+
+    document.getElementById("site-select").onchange = (e) => {
+      state.selectedSite = e.target.value;
+      saveState();
+      render();
+    };
+
+    document.getElementById("btn-add-site").onclick = () => {
+      const name = prompt("Nom du site / client :");
+      if (!name || !name.trim()) return;
+      const clean = name.trim();
+      if (!state.sites.includes(clean)) state.sites.push(clean);
+      state.selectedSite = clean;
+      saveState();
+      render();
+    };
+
+    document.getElementById("btn-add-passage").onclick = () => {
+      const date = document.getElementById("passage-date").value;
+      if (!state.selectedSite) return alert("Ajoutez d'abord un site avec + Site.");
+      if (!date) return alert("Choisissez une date.");
+      state.passages.push({
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        site: state.selectedSite,
+        date
+      });
+      saveState();
+      render();
+    };
+
+    document.getElementById("btn-add-task").onclick = () => {
+      const label = document.getElementById("task-input").value.trim();
+      const date = document.getElementById("task-date").value;
+      if (!state.selectedSite) return alert("Ajoutez d'abord un site avec + Site.");
+      if (!label || !date) return alert("Renseignez la tâche et la date.");
+      state.tasks.push({
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        site: state.selectedSite,
+        label,
+        date
+      });
+      document.getElementById("task-input").value = "";
+      saveState();
+      render();
+    };
+
+    document.getElementById("btn-export").onclick = () => {
+      const rows = [["Type", "Site", "Date", "Detail"]];
+      state.passages.forEach((p) => rows.push(["Passage", p.site, p.date, ""]));
+      state.tasks.forEach((t) => rows.push(["Tache speciale", t.site, t.date, t.label]));
+      const csv = rows.map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(";")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `passages_${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    document.getElementById("btn-reset").onclick = () => {
+      if (!confirm("Effacer tous les sites, passages et tâches ?")) return;
+      state = { ...defaultData };
+      saveState();
+      render();
+    };
+
+    document.getElementById("passage-date").value = todayISO();
+    document.getElementById("task-date").value = todayISO();
+    render();
+  </script>
+</body>
+</html>
