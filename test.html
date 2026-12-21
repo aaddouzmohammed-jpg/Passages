@@ -91,7 +91,7 @@
       <div class="list" id="passagesList"></div>
     </div>
     <div class="card hidden" id="viewSpecial"><h2 style="margin:0 0 10px;">Tâches spéciales</h2><div class="list" id="specialList"></div></div>
-    <div class="version-note">AZUL CLEAN · v3.8</div>
+    <div class="version-note">AZUL CLEAN · v3.8.1</div>
   </div>
 
   <div class="backdrop no-print" id="companyModal"><div class="modal">
@@ -132,8 +132,7 @@
     </div>
     <div class="modal-actions"><button type="button" class="btn-light" onclick="closeModal('companyModal')">Annuler</button><button type="button" class="btn-blue" style="border:none;border-radius:10px;padding:10px 14px;color:#fff;font-weight:700;" id="btnSaveCompany">Enregistrer</button></div>
   </div></div>
-
-  <div class="backdrop no-print" id="siteModal"><div class="modal">
+    <div class="backdrop no-print" id="siteModal"><div class="modal">
     <h3 style="margin:0 0 10px;" id="siteModalTitle">Site / client</h3>
     <div class="field"><label class="label">Nom du site / chalet</label><input type="text" id="siteNameInput" /></div>
     <div class="field"><label class="label">Client (ligne 1)</label><input type="text" id="siteClientInput" /></div>
@@ -153,41 +152,255 @@
   </div></div>
 
   <script>
-        const KEY="azul_clean_v38_passages", esc=(s="")=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
-    const defComp=()=>({logo:"",zoom:1,x:0,y:0,name:"AZUL CLEAN",owner:"Mohammed Aaddouz",address:"776 Avenue de l'Aérodrome,\n74190 Passy",phone:"06 68 17 86 55",email:"Aaddouzmohammed@gmail.com",invNum:"172",issueDate:"30/11/2026",period:"novembre",vatRate:0,vatNote:"TVA non applicable, art. 293 B du CGI",holder:"Aaddouz Mohammed / Azul Clean",iban:"FR76 1695 8000 0174 1678 7385 086",bic:"QNTOFRP1XXX",siren:"995 117 470",siret:"995 117 470 00014",activity:"Nettoyage courant des bâtiments"});
-    const normSite=s=>({id:s.id,name:s.name||"",client:s.client||"",address:s.address||"",prices:{Ménage:+(s.prices?.Ménage??s.price??0),Linge:+(s.prices?.Linge??0),Conso:+(s.prices?.Conso??0),"Mission spéciale":+(s.prices?.["Mission spéciale"]??0)}});
-    function loadState(){try{const raw=localStorage.getItem(KEY)||localStorage.getItem("azul_clean_v37_passages")||localStorage.getItem("azul_clean_v36_passages");if(raw){const p=JSON.parse(raw);return{company:{...defComp(),...(p.company||{})},sites:(p.sites||[]).map(normSite),passages:p.passages||[]};}}catch(_){}return{company:defComp(),sites:[normSite({id:"site-1",name:"Chaleureux Chalet combloux",client:"Linge médiane",address:"210 route de combe combloux",prices:{Ménage:150,Linge:64,Conso:10,"Mission spéciale":0}})],passages:[]};}
-    let state=loadState(), editingSiteId=null, tempComp=null, lastInv=null;
-    const save=()=>localStorage.setItem(KEY,JSON.stringify(state)), openModal=id=>document.getElementById(id).classList.add("open"), closeModal=id=>document.getElementById(id).classList.remove("open");
-    const fmtDate=iso=>{if(!iso)return"";const[y,m,d]=iso.split("-");return`${d}/${m}/${y}`;};
-    const curSite=()=>state.sites.find(s=>s.id===siteSelect.value);
-    const applyCropTransform=(img,c,boxW)=>{if(!img||!c?.logo){if(img)img.style.display="none";return;}img.src=c.logo;img.style.display="block";const scale=boxW/130;img.style.transform=`translate(-50%,-50%) translate(${c.x*scale}px,${c.y*scale}px) scale(${c.zoom})`;};
-    function buildCroppedLogoDataUrl(c,size=360){return new Promise(resolve=>{if(!c?.logo)return resolve("");const img=new Image();img.onload=()=>{const canvas=document.createElement("canvas");canvas.width=size;canvas.height=size;const ctx=canvas.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,size,size);const ratio=Math.min(size/img.width,size/img.height)*(c.zoom||1);const drawW=img.width*ratio,drawH=img.height*ratio;const scale=size/130;const dx=(size-drawW)/2+(c.x||0)*scale;const dy=(size-drawH)/2+(c.y||0)*scale;ctx.drawImage(img,dx,dy,drawW,drawH);resolve(canvas.toDataURL("image/png"));};img.onerror=()=>resolve(c.logo);img.src=c.logo;});}
-    function syncCropPreview(){zoomVal.textContent=`${Math.round(tempComp.zoom*100)}%`;logoZoom.value=tempComp.zoom;logoX.value=tempComp.x;logoY.value=tempComp.y;applyCropTransform(cropImg,tempComp,130);}
-    btnCompany.onclick=()=>{tempComp={...defComp(),...state.company};compLogoFile.value="";compName.value=tempComp.name;compOwner.value=tempComp.owner;compAddress.value=tempComp.address;compPhone.value=tempComp.phone;compEmail.value=tempComp.email;compInvNum.value=tempComp.invNum;compIssueDate.value=tempComp.issueDate;compPeriod.value=tempComp.period;compVatRate.value=tempComp.vatRate;compVatNote.value=tempComp.vatNote;compHolder.value=tempComp.holder;compIban.value=tempComp.iban;compBic.value=tempComp.bic;compSiren.value=tempComp.siren;compSiret.value=tempComp.siret;compActivity.value=tempComp.activity;syncCropPreview();openModal("companyModal");};
-    compLogoFile.onchange=e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{tempComp.logo=String(r.result||"");tempComp.zoom=1;tempComp.x=0;tempComp.y=0;syncCropPreview();};r.readAsDataURL(f);};
-    logoZoom.oninput=()=>{tempComp.zoom=+logoZoom.value;syncCropPreview();}; logoX.oninput=()=>{tempComp.x=+logoX.value;syncCropPreview();}; logoY.oninput=()=>{tempComp.y=+logoY.value;syncCropPreview();};
-    btnRemoveLogo.onclick=()=>{tempComp.logo="";compLogoFile.value="";syncCropPreview();};
-    btnSaveCompany.onclick=()=>{state.company={...tempComp,name:compName.value.trim()||"AZUL CLEAN",owner:compOwner.value.trim(),address:compAddress.value.trim(),phone:compPhone.value.trim(),email:compEmail.value.trim(),invNum:compInvNum.value.trim(),issueDate:compIssueDate.value.trim(),period:compPeriod.value.trim(),vatRate:+compVatRate.value||0,vatNote:compVatNote.value.trim(),holder:compHolder.value.trim(),iban:compIban.value.trim(),bic:compBic.value.trim(),siren:compSiren.value.trim(),siret:compSiret.value.trim(),activity:compActivity.value.trim()};save();closeModal("companyModal");};
-    const cbSpecial=document.getElementById("cbSpecial");
-    const syncSpecial=()=>{const k=cbSpecial.checked;cbSpecial.closest(".task-pill").classList.toggle("checked",k);specialDetailBox.classList.toggle("hidden",!k);if(k)specialDetailInput.focus();else specialDetailInput.value="";};
-    tabPassages.onclick=()=>{tabPassages.classList.add("active");tabSpecial.classList.remove("active");viewPassages.classList.remove("hidden");viewSpecial.classList.add("hidden");};
-    tabSpecial.onclick=()=>{tabSpecial.classList.add("active");tabPassages.classList.remove("active");viewSpecial.classList.remove("hidden");viewPassages.classList.add("hidden");renderLists();};
-    document.querySelectorAll(".task-pill input").forEach(cb=>cb.addEventListener("change",()=>{cb.closest(".task-pill").classList.toggle("checked",cb.checked);if(cb===cbSpecial)syncSpecial();}));
-    const itemLines=(site,p)=>(p.tasks||[]).map(t=>({date:p.date,label:t+(t==="Mission spéciale"&&p.specialDetail?` (${p.specialDetail})":""),amount:Number(site?.prices?.[t]||0)}));
-    const passageSum=(site,p)=>itemLines(site,p).reduce((a,b)=>a+b.amount,0);
-    const cardHtml=p=>{const s=curSite();return`<div class="item"><div><strong>${esc(fmtDate(p.date))}</strong> <span class="muted">· ${passageSum(s,p).toFixed(2)} €</span><div class="tags">${(p.tasks||[]).map(t=>`<span class="tag ${t==="Mission spéciale"?"special":""}">${esc(t)}</span>`).join("")}</div></div><button type="button" class="btn-danger" onclick="delPassage('${esc(p.id)}')">Suppr.</button></div>`;};
-    function renderLists(){const s=curSite(),id=siteSelect.value;siteMetaSummary.innerHTML=[s?.client?`<strong>Client :</strong> ${esc(s.client)}`: "",s?.address?`<strong>Adresse :</strong> ${esc(s.address)}`:""].filter(Boolean).join("<br>");siteMetaSummary.classList.toggle("hidden",!siteMetaSummary.innerHTML);sitePricesSummary.textContent=s?`Ménage ${s.prices.Ménage.toFixed(2)}€ · Linge ${s.prices.Linge.toFixed(2)}€ · Conso ${s.prices.Conso.toFixed(2)}€ · Spéciale ${s.prices["Mission spéciale"].toFixed(2)}€`:"";const items=state.passages.filter(p=>p.siteId===id).slice().reverse();passagesList.innerHTML=items.length?items.map(cardHtml).join(""):`<div class="muted" style="text-align:center;">Aucune date.</div>`;const sp=items.filter(p=>(p.tasks||[]).includes("Mission spéciale"));specialList.innerHTML=sp.length?sp.map(cardHtml).join(""):`<div class="muted" style="text-align:center;">Aucune mission spéciale.</div>`;}
-    function renderSites(){const cur=siteSelect.value;siteSelect.innerHTML=state.sites.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");if(state.sites.some(s=>s.id===cur))siteSelect.value=cur;renderLists();}
-    siteSelect.onchange=renderLists;
-    btnAddSite.onclick=()=>{editingSiteId=null;siteModalTitle.textContent="Nouveau site";siteNameInput.value=siteClientInput.value=siteAddressInput.value="";priceMenage.value=priceLinge.value=priceConso.value=priceSpecial.value="0";openModal("siteModal");};
-    btnEditSite.onclick=()=>{const s=curSite();if(!s)return;editingSiteId=s.id;siteModalTitle.textContent="Modifier le site";siteNameInput.value=s.name;siteClientInput.value=s.client;siteAddressInput.value=s.address;priceMenage.value=s.prices.Ménage;priceLinge.value=s.prices.Linge;priceConso.value=s.prices.Conso;priceSpecial.value=s.prices["Mission spéciale"];openModal("siteModal");};
-    btnSaveSite.onclick=()=>{const name=siteNameInput.value.trim();if(!name)return alert("Nom du site requis.");const data={name,client:siteClientInput.value.trim(),address:siteAddressInput.value.trim(),prices:{Ménage:+priceMenage.value||0,Linge:+priceLinge.value||0,Conso:+priceConso.value||0,"Mission spéciale":+priceSpecial.value||0}};if(editingSiteId){Object.assign(state.sites.find(s=>s.id===editingSiteId)||{},data);save();renderSites();}else{const id="site-"+Date.now();state.sites.push({id,...data});save();renderSites();siteSelect.value=id;renderLists();}closeModal("siteModal");};
-    btnAddDate.onclick=()=>{if(!siteSelect.value||!dateInput.value)return;const tasks=[...document.querySelectorAll(".task-pill input:checked")].map(c=>c.value);state.passages.push({id:"p-"+Date.now(),siteId:siteSelect.value,date:dateInput.value,tasks,specialDetail:cbSpecial.checked?specialDetailInput.value.trim():""});save();cbSpecial.checked=false;syncSpecial();renderLists();};
-    window.delPassage=id=>{state.passages=state.passages.filter(p=>p.id!==id);save();renderLists();};
-    btnInvoice.onclick=()=>{const s=curSite();if(!s)return;const c=state.company,rows=state.passages.filter(p=>p.siteId===s.id).flatMap(p=>itemLines(s,p)),sub=rows.reduce((a,b)=>a+b.amount,0),vatAmt=sub*(Number(c.vatRate||0)/100),total=sub+vatAmt;lastInv={s,c,rows,sub,vatAmt,total};invoiceBody.innerHTML=`<div class="inv-sheet"><div class="inv-top"><div class="inv-logo-frame"><img id="invLogoImg" alt="" /></div><div class="inv-company-mid"><strong>${esc(c.name)}</strong><br>${esc(c.owner)}<br>${esc(c.address).replace(/\n/g,"<br>")}<br>${esc(c.phone)}<br>${esc(c.email)}</div><div class="inv-title-big">FACTURE</div></div><div class="inv-meta-row"><div class="inv-meta-box"><strong>N° FACTURE :</strong> ${esc(c.invNum)}<br><strong>DATE D'ÉMISSION :</strong> ${esc(c.issueDate)}<br><strong>PÉRIODE :</strong> ${esc(c.period)}</div><div class="inv-client-box"><strong>CLIENT</strong><br>${esc(s.client)}<br>${esc(s.name)}<br>${esc(s.address)}</div></div><table class="inv-table"><thead><tr><th>DATES</th><th>PRESTATIONS</th><th style="text-align:right;">PRIX</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fmtDate(r.date))}</td><td>${esc(r.label)}</td><td style="text-align:right;">${r.amount.toFixed(2).replace(".",",")} EUROS</td></tr>`).join("")||`<tr><td colspan="3" class="muted">Aucune prestation.</td></tr>`}</tbody></table><table class="inv-totals"><tr><td>SOUS - TOTAL</td><td style="text-align:right;">${sub.toFixed(2).replace(".",",")} euros</td></tr><tr><td>TVA</td><td style="text-align:right;">${vatAmt.toFixed(2).replace(".",",")} euros</td></tr><tr><td><strong>TOTAL À PAYER</strong></td><td style="text-align:right;"><strong>${total.toFixed(2).replace(".",",")} euros</strong></td></tr></table><div class="inv-vat-note">${esc(c.vatNote)}</div><div class="inv-bottom"><div><div class="inv-bottom-hd">RÈGLEMENT PAR VIREMENTS</div><div class="inv-bottom-bd">Titulaire : ${esc(c.holder)}<br>IBAN : ${esc(c.iban)}<br>BIC : ${esc(c.bic)}</div></div><div><div class="inv-bottom-hd">INFORMATIONS ENTREPRISE</div><div class="inv-bottom-bd">SIREN : ${esc(c.siren)}<br>SIRET : ${esc(c.siret)}<br>Activité : ${esc(c.activity)}</div></div></div></div>`;openModal("invoiceModal");applyCropTransform(document.getElementById("invLogoImg"),c,120);};
-    btnDownloadPdf.onclick=async()=>{if(!lastInv)return;const jsPDF=window.jspdf?.jsPDF;if(!jsPDF)return window.print();const{s,c,rows,sub,vatAmt,total}=lastInv,doc=new jsPDF({unit:"mm",format:"a4"});doc.setFillColor(226,232,240);doc.rect(12,12,186,32,"F");const cropped=await buildCroppedLogoDataUrl(c,360);if(cropped){try{doc.addImage(cropped,"PNG",14,14,28,28);}catch(_){}}doc.setFont("helvetica","bold");doc.setFontSize(10);doc.text(c.name||"AZUL CLEAN",46,19);doc.setFontSize(18);doc.text("FACTURE",194,29,{align:"right"});doc.setFont("helvetica","normal");doc.setFontSize(9);[c.owner,...(c.address?c.address.split(/\r?\n/):[]),c.phone,c.email].filter(Boolean).forEach((l,i)=>doc.text(l,46,24+i*4));doc.rect(12,48,90,22);doc.rect(108,48,90,22);doc.text(`N° FACTURE : ${c.invNum}`,14,54);doc.text(`DATE D'EMISSION : ${c.issueDate}`,14,60);doc.text(`PERIODE : ${c.period}`,14,66);doc.text(`CLIENT : ${s.client}`,110,54);doc.text(`${s.name}`,110,60);doc.text(`${s.address}`,110,66);let y=78;doc.setFillColor(0,91,150);doc.rect(12,y-5,186,7,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.text("DATES",14,y);doc.text("PRESTATIONS",52,y);doc.text("PRIX",194,y,{align:"right"});doc.setTextColor(0,0,0);doc.setFont("helvetica","normal");y+=6;rows.forEach(r=>{if(y>255){doc.addPage();y=20;}doc.text(fmtDate(r.date),14,y);doc.text(r.label,52,y);doc.text(`${r.amount.toFixed(2)} EUROS`,194,y,{align:"right"});y+=6;});y+=6;doc.text(`SOUS - TOTAL : ${sub.toFixed(2)} euros`,194,y,{align:"right"});y+=6;doc.text(`TVA : ${vatAmt.toFixed(2)} euros`,194,y,{align:"right"});y+=6;doc.setFont("helvetica","bold");doc.text(`TOTAL A PAYER : ${total.toFixed(2)} euros`,194,y,{align:"right"});y+=8;doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.text(c.vatNote||"",105,y,{align:"center"});y+=8;doc.rect(12,y,90,22);doc.rect(108,y,90,22);doc.text(`Titulaire : ${c.holder}`,14,y+6);doc.text(`IBAN : ${c.iban}`,14,y+12);doc.text(`BIC : ${c.bic}`,14,y+18);doc.text(`SIREN : ${c.siren}`,110,y+6);doc.text(`SIRET : ${c.siret}`,110,y+12);doc.text(`Activite : ${c.activity}`,110,y+18);doc.save(`Facture_${c.invNum || "AZUL_CLEAN"}.pdf`);};
-    dateInput.value=new Date().toISOString().slice(0,10);syncSpecial();renderSites();
+    const $ = id => document.getElementById(id);
+    const KEY = "azul_clean_v381_passages";
+    const esc = (s = "") => String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+    const defComp = () => ({
+      logo:"", zoom:1, x:0, y:0,
+      name:"AZUL CLEAN", owner:"Mohammed Aaddouz",
+      address:"776 Avenue de l'Aérodrome,\n74190 Passy",
+      phone:"06 68 17 86 55", email:"Aaddouzmohammed@gmail.com",
+      invNum:"172", issueDate:"30/11/2026", period:"novembre",
+      vatRate:0, vatNote:"TVA non applicable, art. 293 B du CGI",
+      holder:"Aaddouz Mohammed / Azul Clean",
+      iban:"FR76 1695 8000 0174 1678 7385 086", bic:"QNTOFRP1XXX",
+      siren:"995 117 470", siret:"995 117 470 00014",
+      activity:"Nettoyage courant des bâtiments"
+    });
+    const normSite = s => ({
+      id: s.id || ("site-" + Date.now()),
+      name: s.name || "Site sans nom",
+      client: s.client || "",
+      address: s.address || "",
+      prices: {
+        "Ménage": Number(s.prices?.["Ménage"] ?? s.price ?? 0),
+        "Linge": Number(s.prices?.["Linge"] ?? 0),
+        "Conso": Number(s.prices?.["Conso"] ?? 0),
+        "Mission spéciale": Number(s.prices?.["Mission spéciale"] ?? 0)
+      }
+    });
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(KEY) || localStorage.getItem("azul_clean_v38_passages") || localStorage.getItem("azul_clean_v37_passages") || localStorage.getItem("azul_clean_v36_passages");
+        if (raw) {
+          const p = JSON.parse(raw);
+          const sites = Array.isArray(p.sites) && p.sites.length ? p.sites.map(normSite) : [normSite({id:"site-1",name:"Chaleureux Chalet combloux",client:"Linge médiane",address:"210 route de combe combloux",prices:{"Ménage":150,"Linge":64,"Conso":10,"Mission spéciale":0}})];
+          return { company: {...defComp(), ...(p.company || {})}, sites, passages: Array.isArray(p.passages) ? p.passages : [] };
+        }
+      } catch (_) {}
+      return {
+        company: defComp(),
+        sites: [normSite({id:"site-1",name:"Chaleureux Chalet combloux",client:"Linge médiane",address:"210 route de combe combloux",prices:{"Ménage":150,"Linge":64,"Conso":10,"Mission spéciale":0}})],
+        passages: []
+      };
+    }
+
+    let state = loadState(), editingSiteId = null, tempComp = null, lastInv = null;
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} };
+    const openModal = id => $(id).classList.add("open");
+    window.closeModal = id => $(id).classList.remove("open");
+    const fmtDate = iso => { if (!iso) return ""; const [y,m,d] = iso.split("-"); return `${d}/${m}/${y}`; };
+    const curSite = () => state.sites.find(s => s.id === $("siteSelect").value) || state.sites[0];
+
+    const applyCropTransform = (img, c, boxW) => {
+      if (!img) return;
+      if (!c?.logo) { img.style.display = "none"; return; }
+      img.src = c.logo; img.style.display = "block";
+      const scale = boxW / 130;
+      img.style.transform = `translate(-50%,-50%) translate(${(c.x||0)*scale}px,${(c.y||0)*scale}px) scale(${c.zoom||1})`;
+    };
+    function buildCroppedLogoDataUrl(c, size = 360) {
+      return new Promise(resolve => {
+        if (!c?.logo) return resolve("");
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = size; canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, size, size);
+          const ratio = Math.min(size / img.width, size / img.height) * (c.zoom || 1);
+          const drawW = img.width * ratio, drawH = img.height * ratio;
+          const scale = size / 130;
+          ctx.drawImage(img, (size - drawW) / 2 + (c.x || 0) * scale, (size - drawH) / 2 + (c.y || 0) * scale, drawW, drawH);
+          resolve(canvas.toDataURL("image/png"));
+        };
+        img.onerror = () => resolve(c.logo);
+        img.src = c.logo;
+      });
+    }
+    function syncCropPreview() {
+      $("zoomVal").textContent = `${Math.round((tempComp.zoom || 1) * 100)}%`;
+      $("logoZoom").value = tempComp.zoom || 1;
+      $("logoX").value = tempComp.x || 0;
+      $("logoY").value = tempComp.y || 0;
+      applyCropTransform($("cropImg"), tempComp, 130);
+    }
+
+    $("btnCompany").onclick = () => {
+      tempComp = {...defComp(), ...state.company};
+      $("compLogoFile").value = "";
+      $("compName").value = tempComp.name; $("compOwner").value = tempComp.owner;
+      $("compAddress").value = tempComp.address; $("compPhone").value = tempComp.phone;
+      $("compEmail").value = tempComp.email; $("compInvNum").value = tempComp.invNum;
+      $("compIssueDate").value = tempComp.issueDate; $("compPeriod").value = tempComp.period;
+      $("compVatRate").value = tempComp.vatRate; $("compVatNote").value = tempComp.vatNote;
+      $("compHolder").value = tempComp.holder; $("compIban").value = tempComp.iban;
+      $("compBic").value = tempComp.bic; $("compSiren").value = tempComp.siren;
+      $("compSiret").value = tempComp.siret; $("compActivity").value = tempComp.activity;
+      syncCropPreview(); openModal("companyModal");
+    };
+    $("compLogoFile").onchange = e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { tempComp.logo = String(r.result || ""); tempComp.zoom = 1; tempComp.x = 0; tempComp.y = 0; syncCropPreview(); };
+      r.readAsDataURL(f);
+    };
+    $("logoZoom").oninput = () => { tempComp.zoom = +$("logoZoom").value; syncCropPreview(); };
+    $("logoX").oninput = () => { tempComp.x = +$("logoX").value; syncCropPreview(); };
+    $("logoY").oninput = () => { tempComp.y = +$("logoY").value; syncCropPreview(); };
+    $("btnRemoveLogo").onclick = () => { tempComp.logo = ""; $("compLogoFile").value = ""; syncCropPreview(); };
+    $("btnSaveCompany").onclick = () => {
+      state.company = {
+        ...tempComp,
+        name: $("compName").value.trim() || "AZUL CLEAN",
+        owner: $("compOwner").value.trim(), address: $("compAddress").value.trim(),
+        phone: $("compPhone").value.trim(), email: $("compEmail").value.trim(),
+        invNum: $("compInvNum").value.trim(), issueDate: $("compIssueDate").value.trim(),
+        period: $("compPeriod").value.trim(), vatRate: +$("compVatRate").value || 0,
+        vatNote: $("compVatNote").value.trim(), holder: $("compHolder").value.trim(),
+        iban: $("compIban").value.trim(), bic: $("compBic").value.trim(),
+        siren: $("compSiren").value.trim(), siret: $("compSiret").value.trim(),
+        activity: $("compActivity").value.trim()
+      };
+      save(); closeModal("companyModal");
+    };
+        const syncSpecial = () => {
+      const k = $("cbSpecial").checked;
+      $("cbSpecial").closest(".task-pill").classList.toggle("checked", k);
+      $("specialDetailBox").classList.toggle("hidden", !k);
+      if (!k) $("specialDetailInput").value = "";
+    };
+    $("tabPassages").onclick = () => {
+      $("tabPassages").classList.add("active"); $("tabSpecial").classList.remove("active");
+      $("viewPassages").classList.remove("hidden"); $("viewSpecial").classList.add("hidden");
+    };
+    $("tabSpecial").onclick = () => {
+      $("tabSpecial").classList.add("active"); $("tabPassages").classList.remove("active");
+      $("viewSpecial").classList.remove("hidden"); $("viewPassages").classList.add("hidden");
+      renderLists();
+    };
+    document.querySelectorAll(".task-pill input").forEach(cb => {
+      cb.addEventListener("change", () => {
+        cb.closest(".task-pill").classList.toggle("checked", cb.checked);
+        if (cb === $("cbSpecial")) syncSpecial();
+      });
+    });
+
+    const itemLines = (site, p) => (p.tasks || []).map(t => ({
+      date: p.date,
+      label: t + (t === "Mission spéciale" && p.specialDetail ? ` (${p.specialDetail})` : ""),
+      amount: Number(site?.prices?.[t] || 0)
+    }));
+    const passageSum = (site, p) => itemLines(site, p).reduce((a, b) => a + b.amount, 0);
+    const cardHtml = p => {
+      const s = curSite();
+      return `<div class="item"><div><strong>${esc(fmtDate(p.date))}</strong> <span class="muted">· ${passageSum(s, p).toFixed(2)} €</span><div class="tags">${(p.tasks||[]).map(t=>`<span class="tag ${t==="Mission spéciale"?"special":""}">${esc(t)}</span>`).join("")}</div></div><button type="button" class="btn-danger" onclick="delPassage('${esc(p.id)}')">Suppr.</button></div>`;
+    };
+    function renderLists() {
+      const s = curSite(), id = $("siteSelect").value;
+      $("siteMetaSummary").innerHTML = [s?.client ? `<strong>Client :</strong> ${esc(s.client)}` : "", s?.address ? `<strong>Adresse :</strong> ${esc(s.address)}` : ""].filter(Boolean).join("<br>");
+      $("siteMetaSummary").classList.toggle("hidden", !$("siteMetaSummary").innerHTML);
+      $("sitePricesSummary").textContent = s ? `Ménage ${s.prices["Ménage"].toFixed(2)}€ · Linge ${s.prices["Linge"].toFixed(2)}€ · Conso ${s.prices["Conso"].toFixed(2)}€ · Spéciale ${s.prices["Mission spéciale"].toFixed(2)}€` : "";
+      const items = state.passages.filter(p => p.siteId === id).slice().reverse();
+      $("passagesList").innerHTML = items.length ? items.map(cardHtml).join("") : `<div class="muted" style="text-align:center;">Aucune date.</div>`;
+      const sp = items.filter(p => (p.tasks || []).includes("Mission spéciale"));
+      $("specialList").innerHTML = sp.length ? sp.map(cardHtml).join("") : `<div class="muted" style="text-align:center;">Aucune mission spéciale.</div>`;
+    }
+    function renderSites() {
+      const cur = $("siteSelect").value;
+      $("siteSelect").innerHTML = state.sites.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+      if (state.sites.some(s => s.id === cur)) $("siteSelect").value = cur;
+      renderLists();
+    }
+    $("siteSelect").onchange = renderLists;
+
+    $("btnAddSite").onclick = () => {
+      editingSiteId = null; $("siteModalTitle").textContent = "Nouveau site";
+      $("siteNameInput").value = $("siteClientInput").value = $("siteAddressInput").value = "";
+      $("priceMenage").value = $("priceLinge").value = $("priceConso").value = $("priceSpecial").value = "0";
+      openModal("siteModal");
+    };
+    $("btnEditSite").onclick = () => {
+      const s = curSite(); if (!s) return;
+      editingSiteId = s.id; $("siteModalTitle").textContent = "Modifier le site";
+      $("siteNameInput").value = s.name; $("siteClientInput").value = s.client; $("siteAddressInput").value = s.address;
+      $("priceMenage").value = s.prices["Ménage"]; $("priceLinge").value = s.prices["Linge"];
+      $("priceConso").value = s.prices["Conso"]; $("priceSpecial").value = s.prices["Mission spéciale"];
+      openModal("siteModal");
+    };
+    $("btnSaveSite").onclick = () => {
+      const name = $("siteNameInput").value.trim(); if (!name) return alert("Nom du site requis.");
+      const data = {
+        name, client: $("siteClientInput").value.trim(), address: $("siteAddressInput").value.trim(),
+        prices: { "Ménage": +$("priceMenage").value || 0, "Linge": +$("priceLinge").value || 0, "Conso": +$("priceConso").value || 0, "Mission spéciale": +$("priceSpecial").value || 0 }
+      };
+      if (editingSiteId) { Object.assign(state.sites.find(s => s.id === editingSiteId) || {}, data); save(); renderSites(); }
+      else { const id = "site-" + Date.now(); state.sites.push({id, ...data}); save(); renderSites(); $("siteSelect").value = id; renderLists(); }
+      closeModal("siteModal");
+    };
+    $("btnAddDate").onclick = () => {
+      if (!$("siteSelect").value || !$("dateInput").value) return;
+      const tasks = [...document.querySelectorAll(".task-pill input:checked")].map(c => c.value);
+      state.passages.push({id:"p-"+Date.now(), siteId:$("siteSelect").value, date:$("dateInput").value, tasks, specialDetail:$("cbSpecial").checked ? $("specialDetailInput").value.trim() : ""});
+      save(); $("cbSpecial").checked = false; syncSpecial(); renderLists();
+    };
+    window.delPassage = id => { state.passages = state.passages.filter(p => p.id !== id); save(); renderLists(); };
+        $("btnInvoice").onclick = () => {
+      const s = curSite(); if (!s) return;
+      const c = state.company, rows = state.passages.filter(p => p.siteId === s.id).flatMap(p => itemLines(s, p));
+      const sub = rows.reduce((a, b) => a + b.amount, 0), vatAmt = sub * (Number(c.vatRate || 0) / 100), total = sub + vatAmt;
+      lastInv = {s, c, rows, sub, vatAmt, total};
+      $("invoiceBody").innerHTML = `<div class="inv-sheet"><div class="inv-top"><div class="inv-logo-frame"><img id="invLogoImg" alt="" /></div><div class="inv-company-mid"><strong>${esc(c.name)}</strong><br>${esc(c.owner)}<br>${esc(c.address).replace(/\n/g,"<br>")}<br>${esc(c.phone)}<br>${esc(c.email)}</div><div class="inv-title-big">FACTURE</div></div><div class="inv-meta-row"><div class="inv-meta-box"><strong>N° FACTURE :</strong> ${esc(c.invNum)}<br><strong>DATE D'ÉMISSION :</strong> ${esc(c.issueDate)}<br><strong>PÉRIODE :</strong> ${esc(c.period)}</div><div class="inv-client-box"><strong>CLIENT</strong><br>${esc(s.client)}<br>${esc(s.name)}<br>${esc(s.address)}</div></div><table class="inv-table"><thead><tr><th>DATES</th><th>PRESTATIONS</th><th style="text-align:right;">PRIX</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fmtDate(r.date))}</td><td>${esc(r.label)}</td><td style="text-align:right;">${r.amount.toFixed(2).replace(".",",")} EUROS</td></tr>`).join("") || `<tr><td colspan="3" class="muted">Aucune prestation.</td></tr>`}</tbody></table><table class="inv-totals"><tr><td>SOUS - TOTAL</td><td style="text-align:right;">${sub.toFixed(2).replace(".",",")} euros</td></tr><tr><td>TVA</td><td style="text-align:right;">${vatAmt.toFixed(2).replace(".",",")} euros</td></tr><tr><td><strong>TOTAL À PAYER</strong></td><td style="text-align:right;"><strong>${total.toFixed(2).replace(".",",")} euros</strong></td></tr></table><div class="inv-vat-note">${esc(c.vatNote)}</div><div class="inv-bottom"><div><div class="inv-bottom-hd">RÈGLEMENT PAR VIREMENTS</div><div class="inv-bottom-bd">Titulaire : ${esc(c.holder)}<br>IBAN : ${esc(c.iban)}<br>BIC : ${esc(c.bic)}</div></div><div><div class="inv-bottom-hd">INFORMATIONS ENTREPRISE</div><div class="inv-bottom-bd">SIREN : ${esc(c.siren)}<br>SIRET : ${esc(c.siret)}<br>Activité : ${esc(c.activity)}</div></div></div></div>`;
+      openModal("invoiceModal");
+      applyCropTransform($("invLogoImg"), c, 120);
+    };
+    $("btnDownloadPdf").onclick = async () => {
+      if (!lastInv) return;
+      const jsPDF = window.jspdf?.jsPDF; if (!jsPDF) return window.print();
+      const {s, c, rows, sub, vatAmt, total} = lastInv;
+      const doc = new jsPDF({unit:"mm", format:"a4"});
+      doc.setFillColor(226,232,240); doc.rect(12,12,186,32,"F");
+      const cropped = await buildCroppedLogoDataUrl(c, 360);
+      if (cropped) { try { doc.addImage(cropped, "PNG", 14, 14, 28, 28); } catch (_) {} }
+      doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.text(c.name||"AZUL CLEAN", 46, 19);
+      doc.setFontSize(18); doc.text("FACTURE", 194, 29, {align:"right"});
+      doc.setFont("helvetica","normal"); doc.setFontSize(9);
+      [c.owner, ...(c.address?c.address.split(/\r?\n/):[]), c.phone, c.email].filter(Boolean).forEach((l,i) => doc.text(l, 46, 24+i*4));
+      doc.rect(12,48,90,22); doc.rect(108,48,90,22);
+      doc.text(`N° FACTURE : ${c.invNum}`, 14, 54); doc.text(`DATE D'EMISSION : ${c.issueDate}`, 14, 60); doc.text(`PERIODE : ${c.period}`, 14, 66);
+      doc.text(`CLIENT : ${s.client}`, 110, 54); doc.text(`${s.name}`, 110, 60); doc.text(`${s.address}`, 110, 66);
+      let y = 78; doc.setFillColor(0,91,150); doc.rect(12,y-5,186,7,"F");
+      doc.setTextColor(255,255,255); doc.setFont("helvetica","bold");
+      doc.text("DATES", 14, y); doc.text("PRESTATIONS", 52, y); doc.text("PRIX", 194, y, {align:"right"});
+      doc.setTextColor(0,0,0); doc.setFont("helvetica","normal"); y += 6;
+      rows.forEach(r => { if (y>255){doc.addPage();y=20;} doc.text(fmtDate(r.date),14,y); doc.text(r.label,52,y); doc.text(`${r.amount.toFixed(2)} EUROS`,194,y,{align:"right"}); y+=6; });
+      y += 6; doc.text(`SOUS - TOTAL : ${sub.toFixed(2)} euros`, 194, y, {align:"right"});
+      y += 6; doc.text(`TVA : ${vatAmt.toFixed(2)} euros`, 194, y, {align:"right"});
+      y += 6; doc.setFont("helvetica","bold"); doc.text(`TOTAL A PAYER : ${total.toFixed(2)} euros`, 194, y, {align:"right"});
+      y += 8; doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.text(c.vatNote||"", 105, y, {align:"center"});
+      y += 8; doc.rect(12,y,90,22); doc.rect(108,y,90,22);
+      doc.text(`Titulaire : ${c.holder}`, 14, y+6); doc.text(`IBAN : ${c.iban}`, 14, y+12); doc.text(`BIC : ${c.bic}`, 14, y+18);
+      doc.text(`SIREN : ${c.siren}`, 110, y+6); doc.text(`SIRET : ${c.siret}`, 110, y+12); doc.text(`Activite : ${c.activity}`, 110, y+18);
+      doc.save(`Facture_${c.invNum || "AZUL_CLEAN"}.pdf`);
+    };
+
+    try {
+      $("dateInput").value = new Date().toISOString().slice(0, 10);
+      syncSpecial();
+      renderSites();
+    } catch (e) {
+      alert("Erreur au démarrage : " + e.message);
+    }
   </script>
 </body>
 </html>
