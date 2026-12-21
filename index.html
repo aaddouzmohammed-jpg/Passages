@@ -95,6 +95,21 @@
       font-weight: 700;
       cursor: pointer;
     }
+    .prices-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .price-summary {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
     h2 {
       margin: 0 0 10px;
       font-size: 1.25rem;
@@ -254,7 +269,9 @@
       <div class="site-row">
         <select id="siteSelect"></select>
         <button type="button" class="btn-site" id="btnAddSite">+ Site</button>
+        <button type="button" class="btn-site" id="btnEditSite">Tarifs</button>
       </div>
+      <div class="price-summary" id="sitePricesSummary"></div>
     </div>
 
     <div class="card" id="viewPassages">
@@ -301,19 +318,33 @@
       <div class="list" id="specialList"></div>
     </div>
 
-    <div class="version-note">AZUL CLEAN · v3.2</div>
+    <div class="version-note">AZUL CLEAN · v3.3</div>
   </div>
 
   <div class="backdrop no-print" id="siteModal">
     <div class="modal">
-      <h3 style="margin:0 0 12px;">Nouveau site / client</h3>
+      <h3 style="margin:0 0 12px;" id="siteModalTitle">Nouveau site / client</h3>
       <div class="field">
-        <label class="label" for="newSiteName">Nom du site / client</label>
-        <input type="text" id="newSiteName" placeholder="Ex. Résidence Les Pins" />
+        <label class="label" for="siteNameInput">Nom du site / client</label>
+        <input type="text" id="siteNameInput" placeholder="Ex. Résidence Les Pins" />
       </div>
-      <div class="field">
-        <label class="label" for="newSitePrice">Tarif par passage (€)</label>
-        <input type="number" id="newSitePrice" step="0.01" min="0" value="0" />
+      <div class="prices-grid">
+        <div class="field">
+          <label class="label" for="priceMenage">Prix Ménage (€)</label>
+          <input type="number" id="priceMenage" step="0.01" min="0" value="0" />
+        </div>
+        <div class="field">
+          <label class="label" for="priceLinge">Prix Linge (€)</label>
+          <input type="number" id="priceLinge" step="0.01" min="0" value="0" />
+        </div>
+        <div class="field">
+          <label class="label" for="priceConso">Prix Conso (€)</label>
+          <input type="number" id="priceConso" step="0.01" min="0" value="0" />
+        </div>
+        <div class="field">
+          <label class="label" for="priceSpecial">Prix Mission spéciale (€)</label>
+          <input type="number" id="priceSpecial" step="0.01" min="0" value="0" />
+        </div>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn-light" onclick="closeModal('siteModal')">Annuler</button>
@@ -333,21 +364,51 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "azul_clean_v32_passages";
+    const STORAGE_KEY = "azul_clean_v33_passages";
     const esc = (s = "") => String(s).replace(/[&<>"']/g, (m) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[m]));
 
+    function normalizeSite(s) {
+      return {
+        id: s.id,
+        name: s.name,
+        prices: {
+          "Ménage": Number(s.prices?.["Ménage"] ?? s.price ?? 0),
+          "Linge": Number(s.prices?.["Linge"] ?? 0),
+          "Conso": Number(s.prices?.["Conso"] ?? 0),
+          "Mission spéciale": Number(s.prices?.["Mission spéciale"] ?? 0)
+        }
+      };
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            sites: (parsed.sites || []).map(normalizeSite),
+            passages: parsed.passages || []
+          };
+        }
       } catch (_) {}
-      return { sites: [{ id: "site-1", name: "Résidence Les Pins", price: 85 }], passages: [] };
+      return {
+        sites: [
+          normalizeSite({
+            id: "site-1",
+            name: "Résidence Les Pins",
+            prices: { "Ménage": 60, "Linge": 15, "Conso": 10, "Mission spéciale": 25 }
+          })
+        ],
+        passages: []
+      };
     }
-    let state = loadState();
-    const saveState = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {} };
 
+    let state = loadState();
+    let editingSiteId = null;
+
+    const saveState = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {} };
     const openModal = (id) => document.getElementById(id).classList.add("open");
     const closeModal = (id) => document.getElementById(id).classList.remove("open");
 
@@ -394,11 +455,30 @@
       return `${d}/${m}/${y}`;
     };
 
+    const getCurrentSite = () => state.sites.find((s) => s.id === document.getElementById("siteSelect").value);
+
+    const computePassagePrice = (site, tasks) =>
+      (tasks || []).reduce((sum, t) => sum + Number(site?.prices?.[t] || 0), 0);
+
+    function renderPricesSummary() {
+      const site = getCurrentSite();
+      const el = document.getElementById("sitePricesSummary");
+      if (!site) return (el.textContent = "");
+      const p = site.prices;
+      el.innerHTML =
+        `Tarifs : <strong>Ménage</strong> ${p["Ménage"].toFixed(2)} € · ` +
+        `<strong>Linge</strong> ${p["Linge"].toFixed(2)} € · ` +
+        `<strong>Conso</strong> ${p["Conso"].toFixed(2)} € · ` +
+        `<strong>Mission spéciale</strong> ${p["Mission spéciale"].toFixed(2)} €`;
+    }
+
     function renderCard(p) {
+      const site = getCurrentSite();
+      const amount = computePassagePrice(site, p.tasks);
       return `
         <div class="item">
           <div>
-            <strong>${esc(formatDate(p.date))}</strong>
+            <strong>${esc(formatDate(p.date))}</strong> <span class="muted">· ${amount.toFixed(2)} €</span>
             <div class="tags">
               ${(p.tasks || []).map((t) => `<span class="tag ${t === "Mission spéciale" ? "special" : ""}">${esc(t)}</span>`).join("")}
             </div>
@@ -411,6 +491,7 @@
 
     function renderLists() {
       const siteId = document.getElementById("siteSelect").value;
+      renderPricesSummary();
       const items = state.passages.filter((p) => p.siteId === siteId).slice().reverse();
       document.getElementById("passagesList").innerHTML = items.length
         ? items.map(renderCard).join("")
@@ -433,21 +514,55 @@
     document.getElementById("siteSelect").onchange = renderLists;
 
     document.getElementById("btnAddSite").onclick = () => {
-      document.getElementById("newSiteName").value = "";
-      document.getElementById("newSitePrice").value = "0";
+      editingSiteId = null;
+      document.getElementById("siteModalTitle").textContent = "Nouveau site / client";
+      document.getElementById("siteNameInput").value = "";
+      document.getElementById("priceMenage").value = "0";
+      document.getElementById("priceLinge").value = "0";
+      document.getElementById("priceConso").value = "0";
+      document.getElementById("priceSpecial").value = "0";
+      openModal("siteModal");
+    };
+
+    document.getElementById("btnEditSite").onclick = () => {
+      const site = getCurrentSite();
+      if (!site) return;
+      editingSiteId = site.id;
+      document.getElementById("siteModalTitle").textContent = "Modifier les tarifs du site";
+      document.getElementById("siteNameInput").value = site.name;
+      document.getElementById("priceMenage").value = site.prices["Ménage"];
+      document.getElementById("priceLinge").value = site.prices["Linge"];
+      document.getElementById("priceConso").value = site.prices["Conso"];
+      document.getElementById("priceSpecial").value = site.prices["Mission spéciale"];
       openModal("siteModal");
     };
 
     document.getElementById("btnSaveSite").onclick = () => {
-      const name = document.getElementById("newSiteName").value.trim();
+      const name = document.getElementById("siteNameInput").value.trim();
       if (!name) return alert("Entrez le nom du site / client.");
-      const price = Number(document.getElementById("newSitePrice").value || 0);
-      const id = "site-" + Date.now();
-      state.sites.push({ id, name, price });
-      saveState();
-      renderSites();
-      document.getElementById("siteSelect").value = id;
-      renderLists();
+      const prices = {
+        "Ménage": Number(document.getElementById("priceMenage").value || 0),
+        "Linge": Number(document.getElementById("priceLinge").value || 0),
+        "Conso": Number(document.getElementById("priceConso").value || 0),
+        "Mission spéciale": Number(document.getElementById("priceSpecial").value || 0)
+      };
+
+      if (editingSiteId) {
+        const site = state.sites.find((s) => s.id === editingSiteId);
+        if (site) {
+          site.name = name;
+          site.prices = prices;
+        }
+        saveState();
+        renderSites();
+      } else {
+        const id = "site-" + Date.now();
+        state.sites.push({ id, name, prices });
+        saveState();
+        renderSites();
+        document.getElementById("siteSelect").value = id;
+        renderLists();
+      }
       closeModal("siteModal");
     };
 
@@ -472,11 +587,11 @@
     };
 
     document.getElementById("btnInvoice").onclick = () => {
-      const siteId = document.getElementById("siteSelect").value;
-      const site = state.sites.find((s) => s.id === siteId);
+      const site = getCurrentSite();
       if (!site) return;
-      const items = state.passages.filter((p) => p.siteId === siteId);
-      const total = items.length * Number(site.price || 0);
+      const items = state.passages.filter((p) => p.siteId === site.id);
+      const total = items.reduce((sum, p) => sum + computePassagePrice(site, p.tasks), 0);
+
       document.getElementById("invoiceBody").innerHTML = `
         <h3 style="margin:0 0 4px;">Facture — ${esc(site.name)}</h3>
         <div class="muted">AZUL CLEAN · ${new Date().toLocaleDateString("fr-FR")}</div>
@@ -484,9 +599,10 @@
           <thead><tr><th>Date</th><th>Missions</th><th style="text-align:right;">Tarif</th></tr></thead>
           <tbody>
             ${items.map((p) => {
+              const amount = computePassagePrice(site, p.tasks);
               const label = (p.tasks || []).join(", ") || "—";
               const detail = p.specialDetail ? `<div style="font-size:0.8rem;color:#64748b;">${esc(p.specialDetail)}</div>` : "";
-              return `<tr><td>${esc(formatDate(p.date))}</td><td>${esc(label)}${detail}</td><td style="text-align:right;">${Number(site.price || 0).toFixed(2)} €</td></tr>`;
+              return `<tr><td>${esc(formatDate(p.date))}</td><td>${esc(label)}${detail}</td><td style="text-align:right;">${amount.toFixed(2)} €</td></tr>`;
             }).join("") || `<tr><td colspan="3" class="muted">Aucun passage.</td></tr>`}
           </tbody>
         </table>
