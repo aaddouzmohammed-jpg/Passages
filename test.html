@@ -6,9 +6,11 @@
 <title>Passages — AZUL CLEAN</title>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 :root { --bg:#f1f5f9; --card:#fff; --text:#0f172a; --muted:#64748b; --blue:#005b96; --blue-soft:#e0f2fe; --green:#0a7a3f; --border:#cbd5e1; --danger:#b91c1c; --radius:16px; }
+
 * { box-sizing:border-box; }
 body { margin:0; padding:16px 12px 40px; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
 .app { max-width:520px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
@@ -69,11 +71,24 @@ textarea { height:62px; padding:9px 11px; }
 .inv-bottom-hd { background:#005b96; color:#fff; font-weight:800; font-size:11px; padding:6px 8px; }
 .inv-bottom-bd { padding:8px; font-size:11px; line-height:1.45; }
 .muted { color:var(--muted); font-size:.85rem; } .version-note { text-align:center; color:var(--muted); font-size:.75rem; }
+.auth-card { max-width:380px; margin:48px auto; }
+.auth-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:.82rem; color:var(--muted); padding:8px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; }
+.auth-error { color:var(--danger); font-size:.84rem; min-height:20px; margin-top:8px; }
 @media print { .no-print{display:none!important;} body{background:#fff;padding:0;} .backdrop{position:static;display:block!important;padding:0;} .modal{max-width:none;max-height:none;padding:0;box-shadow:none;} }
 </style>
 </head>
 <body>
-<div class="app no-print">
+<div id="azulAuthScreen" class="card auth-card no-print hidden">
+<div class="brand-title" style="font-size:1.2rem;margin-bottom:4px;">AZUL CLEAN</div>
+<p class="muted" style="margin:0 0 14px;">Connectez-vous avec votre compte pour accéder à vos passages et factures.</p>
+<div class="field"><label class="label" for="azulEmail">Adresse e-mail</label><input type="email" id="azulEmail" placeholder="nom@exemple.fr" autocomplete="username" /></div>
+<div class="field"><label class="label" for="azulPassword">Mot de passe</label><input type="password" id="azulPassword" placeholder="Mot de passe" autocomplete="current-password" /></div>
+<button type="button" class="btn-block btn-blue" id="azulLoginBtn">Se connecter</button>
+<div class="auth-error" id="azulAuthError"></div>
+</div>
+
+<div class="app no-print hidden" id="azulApp">
+<div class="auth-bar"><span id="azulUserEmail"></span><button type="button" class="btn-danger" id="azulLogoutBtn">Déconnexion</button></div>
 <div class="card">
 <div class="top-bar"><div class="brand-title">AZUL CLEAN</div><button type="button" class="btn-company" id="btnCompany">⚙ Infos facture & Logo</button></div>
 <div class="tabs"><button type="button" class="tab-btn active" id="tabPassages">Passages</button><button type="button" class="tab-btn" id="tabSpecial">Tâches spéciales</button></div>
@@ -96,7 +111,7 @@ textarea { height:62px; padding:9px 11px; }
 <div class="list" id="passagesList"></div>
 </div>
 <div class="card hidden" id="viewSpecial"><h2 style="margin:0 0 10px;">Tâches spéciales</h2><div class="list" id="specialList"></div></div>
-<div class="version-note">AZUL CLEAN · v3.9</div>
+<div class="version-note">AZUL CLEAN · v4.0 Auth</div>
 </div>
 <div class="backdrop no-print" id="companyModal"><div class="modal">
 <h3 style="margin:0 0 10px;">Informations de la facture</h3>
@@ -239,7 +254,6 @@ sites: [normSite({id:"site-1",name:"Chaleureux Chalet combloux",lastName:"Linge 
 passages: []
 };
 }
-
 let state = loadState(), editingSiteId = null, tempComp = null, lastInv = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} };
 const openModal = id => $(id).classList.add("open");
@@ -331,7 +345,6 @@ activity: $("compActivity").value.trim()
 };
 save(); closeModal("companyModal");
 };
-
 const syncSpecial = () => {
 const k = $("cbSpecial").checked;
 $("cbSpecial").closest(".task-pill").classList.toggle("checked", k);
@@ -388,7 +401,6 @@ if (state.sites.some(s => s.id === cur)) $("siteSelect").value = cur;
 renderLists();
 }
 $("siteSelect").onchange = renderLists;
-
 $("btnAddSite").onclick = () => {
 editingSiteId = null; $("siteModalTitle").textContent = "Nouveau site / client";
 $("siteNameInput").value = $("siteLastNameInput").value = $("siteFirstNameInput").value = $("siteEmailInput").value = $("sitePhoneInput").value = $("siteSiretInput").value = $("siteSirenInput").value = $("siteAddressInput").value = "";
@@ -497,58 +509,69 @@ messagingSenderId: "580125609176",
 appId: "1:580125609176:web:eec6544353f67011465bad",
 measurementId: "G-6802E5FJ2D"
 };
-
-if (!firebase.apps.length) {
-firebase.initializeApp(AZUL_FIREBASE_CONFIG);
-}
+if (!firebase.apps.length) { firebase.initializeApp(AZUL_FIREBASE_CONFIG); }
+const auth = firebase.auth();
 const db = firebase.firestore();
-const AZUL_SYNC_DOC = db.collection("azul_clean").doc("facture_state");
+let activeDocRef = null, azulUnsub = null, azulApplyingRemote = false;
 
 function azulPushLocalToCloud() {
+if (!activeDocRef) return Promise.resolve();
 const snapshot = {};
 for (let i = 0; i < localStorage.length; i++) {
 const k = localStorage.key(i);
-if (k && !k.startsWith("firebase:")) {
-snapshot[k] = localStorage.getItem(k);
+if (k && !k.startsWith("firebase:")) snapshot[k] = localStorage.getItem(k);
 }
+return activeDocRef.set({ data: snapshot, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
 }
-return AZUL_SYNC_DOC.set(
-{ data: snapshot, updatedAt: firebase.firestore.FieldValue.serverTimestamp() },
-{ merge: true }
-);
-}
-
-let azulApplyingRemote = false;
-AZUL_SYNC_DOC.onSnapshot((doc) => {
-if (!doc.exists || azulApplyingRemote) return;
-const remote = doc.data()?.data;
-if (!remote || typeof remote !== "object") return;
-
-let changed = false;
-azulApplyingRemote = true;
-try {
-Object.entries(remote).forEach(([k, v]) => {
-if (localStorage.getItem(k) !== v) {
-localStorage.setItem(k, v);
-changed = true;
-}
-});
-} finally {
-azulApplyingRemote = false;
-}
-if (changed && typeof renderSites === "function") {
-state = loadState();
-renderSites();
-}
-});
 
 const _origSetItem = localStorage.setItem.bind(localStorage);
 localStorage.setItem = function (key, value) {
 _origSetItem(key, value);
-if (!azulApplyingRemote && !String(key).startsWith("firebase:")) {
+if (!azulApplyingRemote && activeDocRef && !String(key).startsWith("firebase:")) {
 azulPushLocalToCloud().catch((err) => console.warn("Sync Firestore:", err));
 }
 };
+
+$("azulLoginBtn").onclick = async () => {
+$("azulAuthError").textContent = "";
+try {
+await auth.signInWithEmailAndPassword($("azulEmail").value.trim(), $("azulPassword").value);
+} catch (err) {
+$("azulAuthError").textContent = "E-mail ou mot de passe incorrect.";
+}
+};
+$("azulLogoutBtn").onclick = async () => {
+if (azulUnsub) { azulUnsub(); azulUnsub = null; }
+activeDocRef = null;
+await auth.signOut();
+};
+
+auth.onAuthStateChanged((user) => {
+if (azulUnsub) { azulUnsub(); azulUnsub = null; }
+if (!user) {
+activeDocRef = null;
+$("azulAuthScreen").classList.remove("hidden");
+$("azulApp").classList.add("hidden");
+return;
+}
+$("azulAuthScreen").classList.add("hidden");
+$("azulApp").classList.remove("hidden");
+$("azulUserEmail").textContent = user.email;
+activeDocRef = db.collection("users").doc(user.uid).collection("azul_clean").doc("facture_state");
+azulUnsub = activeDocRef.onSnapshot((doc) => {
+if (!doc.exists || azulApplyingRemote) return;
+const remote = doc.data()?.data;
+if (!remote || typeof remote !== "object") return;
+let changed = false;
+azulApplyingRemote = true;
+try {
+Object.entries(remote).forEach(([k, v]) => {
+if (localStorage.getItem(k) !== v) { _origSetItem(k, v); changed = true; }
+});
+} finally { azulApplyingRemote = false; }
+if (changed) { state = loadState(); renderSites(); }
+});
+});
 </script>
 </body>
 </html>
