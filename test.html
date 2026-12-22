@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
 <title>Passages — AZUL CLEAN</title>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 :root { --bg:#f1f5f9; --card:#fff; --text:#0f172a; --muted:#64748b; --blue:#005b96; --blue-soft:#e0f2fe; --green:#0a7a3f; --border:#cbd5e1; --danger:#b91c1c; --radius:16px; }
 * { box-sizing:border-box; }
@@ -96,7 +98,6 @@ textarea { height:62px; padding:9px 11px; }
 <div class="card hidden" id="viewSpecial"><h2 style="margin:0 0 10px;">Tâches spéciales</h2><div class="list" id="specialList"></div></div>
 <div class="version-note">AZUL CLEAN · v3.9</div>
 </div>
-
 <div class="backdrop no-print" id="companyModal"><div class="modal">
 <h3 style="margin:0 0 10px;">Informations de la facture</h3>
 <div class="field">
@@ -181,7 +182,6 @@ textarea { height:62px; padding:9px 11px; }
 <div id="invoiceBody"></div>
 <div class="modal-actions no-print"><button type="button" class="btn-light" onclick="closeModal('invoiceModal')">Fermer</button><button type="button" class="btn-blue" style="border:none;border-radius:10px;padding:10px 14px;color:#fff;font-weight:700;" id="btnDownloadPdf">Télécharger PDF</button><button type="button" class="btn-green" style="border:none;border-radius:10px;padding:10px 14px;color:#fff;font-weight:700;" onclick="window.print()">Imprimer</button></div>
 </div></div>
-
 <script>
 const $ = id => document.getElementById(id);
 const KEY = "azul_clean_v39_passages";
@@ -293,7 +293,6 @@ $("logoX").value = tempComp.x || 0;
 $("logoY").value = tempComp.y || 0;
 applyCropTransform($("cropImg"), tempComp, 130);
 }
-
 $("btnCompany").onclick = () => {
 tempComp = {...defComp(), ...state.company};
 $("compLogoFile").value = "";
@@ -481,7 +480,6 @@ doc.text(`Titulaire : ${c.holder}`, 14, y+6); doc.text(`IBAN : ${c.iban}`, 14, y
 doc.text(`SIREN : ${c.siren}`, 110, y+6); doc.text(`SIRET : ${c.siret}`, 110, y+12); doc.text(`Activite : ${c.activity}`, 110, y+18);
 doc.save(`Facture_${c.invNum || "AZUL_CLEAN"}.pdf`);
 };
-
 try {
 $("dateInput").value = new Date().toISOString().slice(0, 10);
 syncSpecial();
@@ -489,6 +487,68 @@ renderSites();
 } catch (e) {
 alert("Erreur au démarrage : " + e.message);
 }
+
+const AZUL_FIREBASE_CONFIG = {
+apiKey: "AIzaSyAgGx1PU4MC-4K7KnI_p9I_xIW6o8I8jLg",
+authDomain: "azul-clean.firebaseapp.com",
+projectId: "azul-clean",
+storageBucket: "azul-clean.firebasestorage.app",
+messagingSenderId: "580125609176",
+appId: "1:580125609176:web:eec6544353f67011465bad",
+measurementId: "G-6802E5FJ2D"
+};
+
+if (!firebase.apps.length) {
+firebase.initializeApp(AZUL_FIREBASE_CONFIG);
+}
+const db = firebase.firestore();
+const AZUL_SYNC_DOC = db.collection("azul_clean").doc("facture_state");
+
+function azulPushLocalToCloud() {
+const snapshot = {};
+for (let i = 0; i < localStorage.length; i++) {
+const k = localStorage.key(i);
+if (k && !k.startsWith("firebase:")) {
+snapshot[k] = localStorage.getItem(k);
+}
+}
+return AZUL_SYNC_DOC.set(
+{ data: snapshot, updatedAt: firebase.firestore.FieldValue.serverTimestamp() },
+{ merge: true }
+);
+}
+
+let azulApplyingRemote = false;
+AZUL_SYNC_DOC.onSnapshot((doc) => {
+if (!doc.exists || azulApplyingRemote) return;
+const remote = doc.data()?.data;
+if (!remote || typeof remote !== "object") return;
+
+let changed = false;
+azulApplyingRemote = true;
+try {
+Object.entries(remote).forEach(([k, v]) => {
+if (localStorage.getItem(k) !== v) {
+localStorage.setItem(k, v);
+changed = true;
+}
+});
+} finally {
+azulApplyingRemote = false;
+}
+if (changed && typeof renderSites === "function") {
+state = loadState();
+renderSites();
+}
+});
+
+const _origSetItem = localStorage.setItem.bind(localStorage);
+localStorage.setItem = function (key, value) {
+_origSetItem(key, value);
+if (!azulApplyingRemote && !String(key).startsWith("firebase:")) {
+azulPushLocalToCloud().catch((err) => console.warn("Sync Firestore:", err));
+}
+};
 </script>
 </body>
 </html>
