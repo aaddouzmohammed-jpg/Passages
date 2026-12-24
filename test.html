@@ -2,604 +2,1265 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-<title>Passages — AZUL CLEAN</title>
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>AZUL CLEAN — Facturation v4.0</title>
+<meta name="theme-color" content="#005b96" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
-:root { --bg:#f1f5f9; --card:#fff; --text:#0f172a; --muted:#64748b; --blue:#005b96; --blue-soft:#e0f2fe; --green:#0a7a3f; --border:#cbd5e1; --danger:#b91c1c; --radius:16px; }
-* { box-sizing:border-box; }
-body { margin:0; padding:16px 12px 40px; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
-.app { max-width:520px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
-.card { background:var(--card); border-radius:var(--radius); padding:16px; border:1px solid #e2e8f0; }
-.top-bar,.site-row,.modal-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-.top-bar { justify-content:space-between; margin-bottom:12px; }
-.brand-title { font-size:1rem; font-weight:800; color:var(--blue); }
-.btn-company,.btn-site { height:40px; padding:0 12px; border-radius:10px; border:1.5px solid #e2e8f0; background:#f8fafc; font-weight:700; cursor:pointer; }
-.tabs,.prices-grid,.tasks-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.tabs { margin-bottom:14px; }
-.tab-btn { border:none; background:#f1f5f9; padding:11px; border-radius:12px; font-weight:700; cursor:pointer; }
-.tab-btn.active { background:var(--blue); color:#fff; }
-.label { display:block; font-size:.84rem; font-weight:700; margin-bottom:4px; }
-.label-row { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px; }
-.opt-toggle { display:inline-flex; align-items:center; gap:4px; font-size:.76rem; font-weight:700; color:var(--blue); cursor:pointer; user-select:none; }
-.opt-toggle input { width:15px; height:15px; margin:0; accent-color:var(--blue); }
-select,input,textarea { width:100%; height:42px; padding:0 11px; font-size:.92rem; border:1.5px solid var(--border); border-radius:11px; background:#fff; font-family:inherit; }
-textarea { height:62px; padding:9px 11px; }
-.site-meta,.price-summary { margin-top:8px; font-size:.82rem; border-radius:10px; padding:8px 10px; }
-.site-meta { background:#f0f9ff; border:1px solid #bae6fd; }
-.price-summary { background:#f8fafc; border:1px solid #e2e8f0; color:var(--muted); }
-.task-pill { display:flex; align-items:center; justify-content:center; gap:6px; padding:10px; border-radius:12px; border:1.5px solid var(--border); font-size:.86rem; font-weight:700; cursor:pointer; }
-.task-pill input { display:none; }
-.task-pill.checked { border-color:var(--blue); color:var(--blue); background:#f0f9ff; }
-.special-box { background:#fffbeb; border:1.5px solid #fde68a; border-radius:12px; padding:10px; margin:10px 0; }
-.btn-block { width:100%; border:none; border-radius:12px; padding:13px; font-size:1rem; font-weight:700; color:#fff; cursor:pointer; margin-top:8px; }
-.btn-blue { background:var(--blue); } .btn-green { background:var(--green); }
-.btn-light { background:#f1f5f9; border:1px solid #e2e8f0; padding:10px 14px; border-radius:10px; font-weight:600; cursor:pointer; }
-.btn-danger { background:#fef2f2; color:var(--danger); border:1px solid #fecaca; padding:6px 10px; border-radius:8px; font-size:.8rem; font-weight:700; cursor:pointer; }
-.btn-sync { background:var(--green); color:#fff; border:none; padding:6px 10px; border-radius:8px; font-size:.8rem; font-weight:700; cursor:pointer; }
-.btn-sync:disabled { opacity:.65; cursor:default; }
-.list { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
-.item { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc; }
-.tags { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
-.tag { font-size:.75rem; font-weight:700; padding:2px 7px; border-radius:999px; background:var(--blue-soft); color:var(--blue); }
-.tag.special { background:#fef3c7; color:#92400e; }
-.backdrop { position:fixed; inset:0; background:rgba(15,23,42,.55); display:none; align-items:center; justify-content:center; padding:12px; z-index:50; }
-.backdrop.open { display:flex; }
-.modal { background:#fff; width:100%; max-width:760px; max-height:92vh; overflow:auto; border-radius:16px; padding:16px; }
-.field { margin-bottom:9px; } .hidden { display:none!important; }
-.crop-box { width:130px; height:130px; overflow:hidden; position:relative; border:2px solid var(--blue); border-radius:10px; background:#fff; touch-action:none; flex-shrink:0; }
-.crop-box img { position:absolute; top:50%; left:50%; max-width:none; transform-origin:center; user-select:none; pointer-events:none; }
-.crop-controls { flex:1; min-width:190px; }
-.crop-controls input[type="range"] { height:26px; padding:0; border:none; background:transparent; }
-.inv-sheet { background:#fff; color:#0f172a; font-size:12px; }
-.inv-top { display:grid; grid-template-columns:120px 1fr 135px; align-items:center; background:#e2e8f0; border:1px solid #cbd5e1; }
-.inv-logo-frame { width:120px; height:120px; overflow:hidden; position:relative; background:#fff; }
-.inv-logo-frame img { position:absolute; top:50%; left:50%; max-width:none; transform-origin:center; }
-.inv-company-mid { padding:8px 12px; line-height:1.35; }
-.inv-title-big { font-size:22px; font-weight:900; font-style:italic; text-align:center; letter-spacing:1px; }
-.inv-meta-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; }
-.inv-meta-box,.inv-client-box { background:#e2e8f0; padding:8px 10px; line-height:1.45; }
-.inv-table { width:100%; border-collapse:collapse; margin-top:6px; }
-.inv-table th { background:#005b96; color:#fff; padding:7px 8px; text-align:left; font-size:11px; }
-.inv-table td { border-bottom:1px solid #cbd5e1; padding:6px 8px; font-size:11.5px; }
-.inv-totals { width:340px; margin:16px 0 6px auto; border-collapse:collapse; }
-.inv-totals td { border:1px solid #94a3b8; padding:6px 10px; font-size:12px; }
-.inv-vat-note { text-align:center; font-size:11px; margin:6px 0 14px; }
-.inv-bottom { display:grid; grid-template-columns:1fr 1fr; border:1px solid #005b96; }
-.inv-bottom-hd { background:#005b96; color:#fff; font-weight:800; font-size:11px; padding:6px 8px; }
-.inv-bottom-bd { padding:8px; font-size:11px; line-height:1.45; }
-.muted { color:var(--muted); font-size:.85rem; } .version-note { text-align:center; color:var(--muted); font-size:.75rem; }
-.auth-card { max-width:380px; margin:48px auto; }
-.auth-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:.82rem; color:var(--muted); padding:8px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; }
-.auth-actions { display:flex; align-items:center; gap:6px; }
-.auth-error { color:var(--danger); font-size:.84rem; min-height:20px; margin-top:8px; }
-@media print { .no-print{display:none!important;} body{background:#fff;padding:0;} .backdrop{position:static;display:block!important;padding:0;} .modal{max-width:none;max-height:none;padding:0;box-shadow:none;} }
+:root {
+--primary: #005b96;
+--primary-dark: #00426e;
+--bg: #f1f5f9;
+--card: #ffffff;
+--text: #0f172a;
+--muted: #64748b;
+--border: #cbd5e1;
+--danger: #dc2626;
+--success: #16a34a;
+--special: #d97706;
+--radius: 12px;
+}
+* { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--text); padding: 12px; padding-bottom: 40px; }
+.app { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+header { background: var(--primary); color: #fff; padding: 14px 16px; border-radius: var(--radius); display: flex; justify-content: space-between; align-items: center; gap: 10px; box-shadow: 0 2px 8px rgba(0,91,150,0.2); }
+header h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; }
+.card { background: var(--card); border-radius: var(--radius); padding: 14px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 4px; }
+input, select, textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; color: var(--text); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+button { cursor: pointer; border: none; border-radius: 8px; padding: 9px 14px; font-size: 14px; font-weight: 600; transition: 0.15s; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-success { background: var(--success); color: #fff; }
+.btn-success:hover { background: #15803d; }
+.btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+.btn-danger { background: #fee2e2; color: var(--danger); padding: 6px 10px; font-size: 12px; }
+.btn-light { background: rgba(255,255,255,0.18); color: #fff; padding: 7px 12px; font-size: 13px; }
+.hidden { display: none !important; }
+.muted { color: var(--muted); font-size: 12px; }
+.site-meta { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.5; margin-top: 8px; }
+.task-pills { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.task-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 999px; background: #fff; font-size: 13px; font-weight: 600; cursor: pointer; user-select: none; }
+.task-pill input { width: auto; margin: 0; }
+.special-box { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+.list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+.item.locked { background: #f0fdf4; border-color: #86efac; }
+.tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; align-items: center; }
+.tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #e0f2fe; color: #0369a1; font-weight: 600; }
+.tag.special { background: #fef3c7; color: #b45309; }
+.tag.invoiced { background: #dcfce7; color: #166534; }
+.inv-bar { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: end; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
+
+.modal { position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: flex; align-items: center; justify-content: center; padding: 12px; z-index: 1000; overflow-y: auto; }
+.modal-card { background: #fff; border-radius: var(--radius); width: 100%; max-width: 680px; max-height: 92vh; overflow-y: auto; padding: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); }
+.modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 12px; }
+.modal-head h2 { margin: 0; font-size: 17px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+@media (max-width: 560px) {
+.grid-2, .grid-3 { grid-template-columns: 1fr; }
+.inv-bar { grid-template-columns: 1fr; }
+}
+
+.inv-sheet { background: #fff; color: #0f172a; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; }
+.inv-top { display: grid; grid-template-columns: 86px 1fr auto; gap: 12px; align-items: center; background: #e2e8f0; padding: 12px; border-radius: 6px; }
+.inv-logo-frame { width: 78px; height: 78px; overflow: hidden; border-radius: 6px; background: #fff; border: 1px solid #cbd5e1; display: flex; align-items: center; justify-content: center; }
+.inv-company-mid { font-size: 12px; line-height: 1.4; }
+.inv-title-big { font-size: 24px; font-weight: 800; color: var(--primary); letter-spacing: 1px; }
+.inv-meta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.inv-meta-box, .inv-client-box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; font-size: 12px; line-height: 1.5; }
+.inv-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12px; }
+.inv-table th { background: var(--primary); color: #fff; padding: 8px; text-align: left; }
+.inv-table td { border-bottom: 1px solid #e2e8f0; padding: 7px 8px; }
+.inv-totals { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+.inv-totals td { padding: 5px 8px; }
+.inv-vat-note { margin-top: 10px; font-size: 11px; color: var(--muted); text-align: center; }
+.inv-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.inv-bottom-hd { background: var(--primary); color: #fff; font-size: 11px; font-weight: 700; padding: 5px 8px; border-radius: 4px 4px 0 0; }
+.inv-bottom-bd { border: 1px solid #cbd5e1; border-top: none; padding: 8px; font-size: 11px; line-height: 1.45; border-radius: 0 0 4px 4px; }
+.logo-preview-wrap { width: 110px; height: 110px; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; display: flex; align-items: center; justify-content: center; }
 </style>
 </head>
 <body>
-<div id="azulAuthScreen" class="card auth-card no-print hidden">
-<div class="brand-title" style="font-size:1.2rem;margin-bottom:4px;">AZUL CLEAN</div>
-<p class="muted" style="margin:0 0 14px;">Connectez-vous avec votre compte pour accéder à vos passages et factures.</p>
-<div class="field"><label class="label" for="azulEmail">Adresse e-mail</label><input type="email" id="azulEmail" placeholder="nom@exemple.fr" autocomplete="username" /></div>
-<div class="field"><label class="label" for="azulPassword">Mot de passe</label><input type="password" id="azulPassword" placeholder="Mot de passe" autocomplete="current-password" /></div>
-<button type="button" class="btn-block btn-blue" id="azulLoginBtn">Se connecter</button>
-<div class="auth-error" id="azulAuthError"></div>
+<div class="app">
+<header>
+<div>
+<h1>AZUL CLEAN</h1>
+<div class="muted" style="color:rgba(255,255,255,0.85);">Facturation &amp; Suivi v4.0</div>
 </div>
+<button type="button" class="btn-light" id="btnOpenCompany">Infos société &amp; Logo</button>
+</header>
 
-<div class="app no-print hidden" id="azulApp">
-<div class="auth-bar">
-<span id="azulUserEmail"></span>
-<div class="auth-actions">
-<button type="button" class="btn-sync" id="azulSyncBtn">☁ Sauvegarder &amp; Sync</button>
-<button type="button" class="btn-danger" id="azulLogoutBtn">Déconnexion</button>
+<section class="card">
+<div class="row-between">
+<div style="flex:1; min-width:180px;">
+<label for="siteSelect">Site / Client</label>
+<select id="siteSelect"></select>
+</div>
+<div class="row" style="margin-top:16px;">
+<button type="button" class="btn-outline" id="btnEditSite">Modifier</button>
+<button type="button" class="btn-primary" id="btnAddSite">+ Nouveau site</button>
 </div>
 </div>
-<div class="card">
-<div class="top-bar"><div class="brand-title">AZUL CLEAN</div><button type="button" class="btn-company" id="btnCompany">⚙ Infos facture & Logo</button></div>
-<div class="tabs"><button type="button" class="tab-btn active" id="tabPassages">Passages</button><button type="button" class="tab-btn" id="tabSpecial">Tâches spéciales</button></div>
-<label class="label" for="siteSelect">Choisir un site / client</label>
-<div class="site-row"><select id="siteSelect"></select><button type="button" class="btn-site" id="btnAddSite">+ Site</button><button type="button" class="btn-site" id="btnEditSite">Modifier</button></div>
-<div class="site-meta hidden" id="siteMetaSummary"></div><div class="price-summary" id="sitePricesSummary"></div>
+<div id="siteMetaSummary" class="site-meta hidden"></div>
+<div id="sitePricesSummary" class="muted" style="margin-top:8px;"></div>
+
+<div class="inv-bar">
+<div>
+<label for="quickInvNumInput">N° de facture (accès direct)</label>
+<input type="text" id="quickInvNumInput" placeholder="Ex : 172" />
 </div>
-<div class="card" id="viewPassages">
-<h2 style="margin:0 0 10px;">Dates de passage</h2>
+<button type="button" class="btn-primary" id="btnInvoice">Voir la facture</button>
+<button type="button" class="btn-success" id="btnQuickValidate" title="Valider et passer au numéro suivant">Valider la facture</button>
+</div>
+</section>
+
+<section class="card">
+<div class="row">
+<div style="flex:1; min-width:150px;">
+<label for="dateInput">Date d'intervention</label>
 <input type="date" id="dateInput" />
-<div class="tasks-grid" style="margin:12px 0;">
-<label class="task-pill checked"><input type="checkbox" value="Ménage" checked /><span>Ménage</span></label>
-<label class="task-pill"><input type="checkbox" value="Linge" /><span>Linge</span></label>
-<label class="task-pill"><input type="checkbox" value="Conso" /><span>Conso</span></label>
-<label class="task-pill"><input type="checkbox" id="cbSpecial" value="Mission spéciale" /><span>Mission spéciale</span></label>
 </div>
-<div class="special-box hidden" id="specialDetailBox"><input type="text" id="specialDetailInput" placeholder="Détail mission spéciale..." /></div>
-<button type="button" class="btn-block btn-blue" id="btnAddDate">+ Ajouter la date</button>
-<button type="button" class="btn-block btn-green" id="btnInvoice">Facture</button>
-<div class="list" id="passagesList"></div>
-</div>
-<div class="card hidden" id="viewSpecial"><h2 style="margin:0 0 10px;">Tâches spéciales</h2><div class="list" id="specialList"></div></div>
-<div class="version-note">AZUL CLEAN · v4.1 Sync</div>
-</div>
-<div class="backdrop no-print" id="companyModal"><div class="modal">
-<h3 style="margin:0 0 10px;">Informations de la facture</h3>
-<div class="field">
-<label class="label">Logo (zoom + cadrage X/Y, repris dans le PDF)</label>
-<input type="file" id="compLogoFile" accept="image/*" />
-<div class="top-bar" style="margin-top:8px;">
-<div class="crop-box" id="cropBox"><img id="cropImg" alt="" /></div>
-<div class="crop-controls">
-<label class="label">Zoom : <span id="zoomVal">100%</span></label>
-<input type="range" id="logoZoom" min="0.5" max="3" step="0.05" value="1" />
-<label class="label">Cadre X</label>
-<input type="range" id="logoX" min="-80" max="80" step="1" value="0" />
-<label class="label">Cadre Y</label>
-<input type="range" id="logoY" min="-80" max="80" step="1" value="0" />
-<button type="button" class="btn-danger" id="btnRemoveLogo">Supprimer logo</button>
+<div style="margin-top:16px;">
+<button type="button" class="btn-primary" id="btnAddDate">+ Ajouter la date</button>
 </div>
 </div>
-</div>
-<div class="prices-grid">
-<div class="field"><label class="label">Entreprise</label><input type="text" id="compName" /></div>
-<div class="field"><label class="label">Prénom & Nom</label><input type="text" id="compOwner" /></div>
-<div class="field"><label class="label">Adresse</label><input type="text" id="compAddress" /></div>
-<div class="field"><label class="label">Téléphone</label><input type="tel" id="compPhone" /></div>
-<div class="field"><label class="label">E-mail</label><input type="email" id="compEmail" /></div>
-<div class="field"><label class="label">N° Facture</label><input type="text" id="compInvNum" /></div>
-<div class="field"><label class="label">Date d'émission</label><input type="text" id="compIssueDate" /></div>
-<div class="field"><label class="label">Période</label><input type="text" id="compPeriod" /></div>
-<div class="field"><label class="label">TVA (%)</label><input type="number" id="compVatRate" step="0.01" value="0" /></div>
-<div class="field"><label class="label">Mention TVA</label><input type="text" id="compVatNote" /></div>
-<div class="field"><label class="label">Titulaire virement</label><input type="text" id="compHolder" /></div>
-<div class="field"><label class="label">IBAN</label><input type="text" id="compIban" /></div>
-<div class="field"><label class="label">BIC</label><input type="text" id="compBic" /></div>
-<div class="field"><label class="label">SIREN</label><input type="text" id="compSiren" /></div>
-<div class="field"><label class="label">SIRET</label><input type="text" id="compSiret" /></div>
-<div class="field"><label class="label">Activité</label><input type="text" id="compActivity" /></div>
-</div>
-<div class="modal-actions"><button type="button" class="btn-light" onclick="closeModal('companyModal')">Annuler</button><button type="button" class="btn-blue" style="border:none;border-radius:10px;padding:10px 14px;color:#fff;font-weight:700;" id="btnSaveCompany">Enregistrer</button></div>
-</div></div>
-<div class="backdrop no-print" id="siteModal"><div class="modal">
-<h3 style="margin:0 0 10px;" id="siteModalTitle">Site / client</h3>
-<div class="field"><label class="label">Nom du site / chalet</label><input type="text" id="siteNameInput" /></div>
-<div class="prices-grid">
-<div class="field">
-<div class="label-row"><label class="label" for="siteLastNameInput" style="margin:0;">Nom</label><label class="opt-toggle"><input type="checkbox" id="showClientLastName" checked />Facture</label></div>
-<input type="text" id="siteLastNameInput" placeholder="Nom client / société" />
-</div>
-<div class="field">
-<div class="label-row"><label class="label" for="siteFirstNameInput" style="margin:0;">Prénom</label><label class="opt-toggle"><input type="checkbox" id="showClientFirstName" checked />Facture</label></div>
-<input type="text" id="siteFirstNameInput" placeholder="Prénom" />
-</div>
-<div class="field">
-<div class="label-row"><label class="label" for="siteEmailInput" style="margin:0;">E-mail</label><label class="opt-toggle"><input type="checkbox" id="showClientEmail" />Facture</label></div>
-<input type="email" id="siteEmailInput" placeholder="client@exemple.fr" />
-</div>
-<div class="field">
-<div class="label-row"><label class="label" for="sitePhoneInput" style="margin:0;">Téléphone</label><label class="opt-toggle"><input type="checkbox" id="showClientPhone" />Facture</label></div>
-<input type="tel" id="sitePhoneInput" placeholder="06 00 00 00 00" />
-</div>
-<div class="field">
-<div class="label-row"><label class="label" for="siteSiretInput" style="margin:0;">SIRET</label><label class="opt-toggle"><input type="checkbox" id="showClientSiret" />Facture</label></div>
-<input type="text" id="siteSiretInput" placeholder="000 000 000 00000" />
-</div>
-<div class="field">
-<div class="label-row"><label class="label" for="siteSirenInput" style="margin:0;">SIREN</label><label class="opt-toggle"><input type="checkbox" id="showClientSiren" />Facture</label></div>
-<input type="text" id="siteSirenInput" placeholder="000 000 000" />
-</div>
-</div>
-<div class="field">
-<div class="label-row"><label class="label" for="siteAddressInput" style="margin:0;">Adresse</label><label class="opt-toggle"><input type="checkbox" id="showClientAddress" checked />Facture</label></div>
-<input type="text" id="siteAddressInput" placeholder="Adresse du client / chalet" />
-</div>
-<div class="prices-grid">
-<div class="field"><label class="label">Ménage (€)</label><input type="number" id="priceMenage" step="0.01" min="0" value="0" /></div>
-<div class="field"><label class="label">Linge (€)</label><input type="number" id="priceLinge" step="0.01" min="0" value="0" /></div>
-<div class="field"><label class="label">Conso (€)</label><input type="number" id="priceConso" step="0.01" min="0" value="0" /></div>
-<div class="field"><label class="label">Mission spéciale (€)</label><input type="number" id="priceSpecial" step="0.01" min="0" value="0" /></div>
-</div>
-<div class="modal-actions"><button type="button" class="btn-light" onclick="closeModal('siteModal')">Annuler</button><button type="button" class="btn-blue" style="border:none;border-radius:10px;padding:10px 14px;color:#fff;font-weight:700;" id="btnSaveSite">Enregistrer</button></div>
-</div></div>
 
-<div class="backdrop" id="invoiceModal"><div class="modal">
+<div class="task-pills">
+<label class="task-pill"><input type="checkbox" value="Ménage" checked /> Ménage</label>
+<label class="task-pill"><input type="checkbox" value="Linge" /> Linge</label>
+<label class="task-pill"><input type="checkbox" value="Conso" /> Conso</label>
+<label class="task-pill"><input type="checkbox" value="Mission spéciale" id="cbSpecial" /> Mission spéciale</label>
+</div>
+
+<div id="specialDetailBox" class="special-box hidden">
+<div class="grid-2">
+<div>
+<label for="specialDetailInput">Détail de la mission spéciale</label>
+<input type="text" id="specialDetailInput" placeholder="Ex : Nettoyage vitres / four" />
+</div>
+<div>
+<label for="specialPriceInput">Prix spécifique (€)</label>
+<input type="number" step="0.01" min="0" id="specialPriceInput" placeholder="Laisser vide = tarif site" />
+</div>
+</div>
+</div>
+</section>
+
+<section class="card">
+<h3 style="margin:0 0 6px; font-size:15px;">Historique des passages</h3>
+<div id="passagesList" class="list"></div>
+</section>
+
+<section class="card">
+<h3 style="margin:0 0 6px; font-size:15px;">Missions spéciales</h3>
+<div id="specialList" class="list"></div>
+</section>
+</div>
+<div id="companyModal" class="modal hidden">
+<div class="modal-card">
+<div class="modal-head">
+<h2>Infos société &amp; Logo</h2>
+<button type="button" class="btn-outline" id="btnCloseCompany">Fermer</button>
+</div>
+<div class="grid-2">
+<div><label for="cName">Nom société</label><input id="cName" /></div>
+<div><label for="cOwner">Gérant / Nom</label><input id="cOwner" /></div>
+<div><label for="cPhone">Téléphone</label><input id="cPhone" /></div>
+<div><label for="cEmail">Email</label><input id="cEmail" /></div>
+<div><label for="cSiren">SIREN</label><input id="cSiren" /></div>
+<div><label for="cSiret">SIRET</label><input id="cSiret" /></div>
+<div><label for="cActivity">Activité</label><input id="cActivity" /></div>
+<div><label for="cVatRate">TVA (%)</label><input id="cVatRate" type="number" step="0.1" /></div>
+</div>
+<div style="margin-top:8px;"><label for="cAddress">Adresse</label><textarea id="cAddress" rows="2"></textarea></div>
+<div style="margin-top:8px;"><label for="cVatNote">Mention TVA</label><input id="cVatNote" /></div>
+<div class="grid-3" style="margin-top:8px;">
+<div><label for="cHolder">Titulaire IBAN</label><input id="cHolder" /></div>
+<div><label for="cIban">IBAN</label><input id="cIban" /></div>
+<div><label for="cBic">BIC</label><input id="cBic" /></div>
+</div>
+<div class="grid-3" style="margin-top:8px;">
+<div><label for="cInvNum">N° facture (synchro)</label><input id="cInvNum" /></div>
+<div><label for="cIssueDate">Date d'émission (auto/manuel)</label><input id="cIssueDate" placeholder="JJ/MM/AAAA" /></div>
+<div><label for="cPeriod">Période (auto/manuel)</label><input id="cPeriod" placeholder="Ex : Décembre" /></div>
+</div>
+
+<div style="margin-top:12px; border-top:1px solid #e2e8f0; padding-top:10px;">
+<label>Logo &amp; Recadrage</label>
+<div class="row">
+<input type="file" id="cLogoFile" accept="image/*" style="flex:1;" />
+<button type="button" class="btn-danger" id="btnRemoveLogo">Supprimer</button>
+</div>
+<div class="row" style="margin-top:10px;">
+<div class="logo-preview-wrap"><img id="logoPreviewImg" alt="" /></div>
+<div style="flex:1; min-width:180px;">
+<label for="cLogoScale">Zoom</label>
+<input type="range" id="cLogoScale" min="0.5" max="2.5" step="0.05" value="1" />
+<label for="cLogoX">Décalage X</label>
+<input type="range" id="cLogoX" min="-50" max="50" step="1" value="0" />
+<label for="cLogoY">Décalage Y</label>
+<input type="range" id="cLogoY" min="-50" max="50" step="1" value="0" />
+</div>
+</div>
+</div>
+
+<div class="row-between" style="margin-top:14px;">
+<span class="muted">Sauvegarde auto + synchro Firestore</span>
+<button type="button" class="btn-primary" id="btnSaveCompany">Enregistrer</button>
+</div>
+</div>
+</div>
+
+<div id="siteModal" class="modal hidden">
+<div class="modal-card">
+<div class="modal-head">
+<h2 id="siteModalTitle">Site / Client</h2>
+<button type="button" class="btn-outline" id="btnCloseSite">Fermer</button>
+</div>
+<div class="grid-2">
+<div><label for="sName">Nom du site / chalet</label><input id="sName" /></div>
+<div><label for="sClientName">Nom client</label><input id="sClientName" /></div>
+<div><label for="sClientFirst">Prénom client</label><input id="sClientFirst" /></div>
+<div><label for="sEmail">Email client</label><input id="sEmail" /></div>
+<div><label for="sPhone">Téléphone client</label><input id="sPhone" /></div>
+<div><label for="sSiret">SIRET client</label><input id="sSiret" /></div>
+<div><label for="sSiren">SIREN client</label><input id="sSiren" /></div>
+</div>
+<div style="margin-top:8px;"><label for="sAddress">Adresse client</label><textarea id="sAddress" rows="2"></textarea></div>
+
+<div style="margin-top:10px; font-size:12px; font-weight:700; color:var(--muted);">Afficher sur la facture :</div>
+<div class="row" style="margin-top:4px;">
+<label class="task-pill"><input type="checkbox" id="showName" /> Nom</label>
+<label class="task-pill"><input type="checkbox" id="showEmail" /> Email</label>
+<label class="task-pill"><input type="checkbox" id="showPhone" /> Tél</label>
+<label class="task-pill"><input type="checkbox" id="showSiret" /> SIRET</label>
+<label class="task-pill"><input type="checkbox" id="showSiren" /> SIREN</label>
+<label class="task-pill"><input type="checkbox" id="showAddress" /> Adresse</label>
+</div>
+
+<div class="grid-2" style="margin-top:10px;">
+<div><label for="pMenage">Tarif Ménage (€)</label><input type="number" step="0.01" id="pMenage" /></div>
+<div><label for="pLinge">Tarif Linge (€)</label><input type="number" step="0.01" id="pLinge" /></div>
+<div><label for="pConso">Tarif Conso (€)</label><input type="number" step="0.01" id="pConso" /></div>
+<div><label for="pSpecial">Tarif Mission spéciale (€)</label><input type="number" step="0.01" id="pSpecial" /></div>
+</div>
+
+<div class="row-between" style="margin-top:14px;">
+<button type="button" class="btn-danger" id="btnDeleteSite">Supprimer le site</button>
+<button type="button" class="btn-primary" id="btnSaveSite">Enregistrer le site</button>
+</div>
+</div>
+</div>
+
+<div id="invoiceModal" class="modal hidden">
+<div class="modal-card" style="max-width:780px;">
+<div class="modal-head">
+<h2>Aperçu de la facture</h2>
+<div class="row">
+<button type="button" class="btn-success" id="btnValidateInvoice">Valider la facture</button>
+<button type="button" class="btn-primary" id="btnDownloadPdf">Télécharger PDF</button>
+<button type="button" class="btn-outline" id="btnCloseInvoice">Fermer</button>
+</div>
+</div>
 <div id="invoiceBody"></div>
-<div class="modal-actions no-print"><button type="button" class="btn-light" onclick="closeModal('invoiceModal')">Fermer</button><button type="button" class="btn-blue" style="border:none;border-radius:10px;padding:10px 14px;color:#fff;font-weight:700;" id="btnDownloadPdf">Télécharger PDF</button><button type="button" class="btn-green" style="border:none;border-radius:10px;padding:10px 14px;color:#fff;font-weight:700;" onclick="window.print()">Imprimer</button></div>
-</div></div>
+</div>
+</div>
 <script>
-const $ = id => document.getElementById(id);
-const KEY = "azul_clean_v39_passages";
-const esc = (s = "") => String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
-const defComp = () => ({
-logo:"", zoom:1, x:0, y:0,
-name:"AZUL CLEAN", owner:"Mohammed Aaddouz",
-address:"776 Avenue de l'Aérodrome,\n74190 Passy",
-phone:"06 68 17 86 55", email:"Aaddouzmohammed@gmail.com",
-invNum:"172", issueDate:"30/11/2026", period:"novembre",
-vatRate:0, vatNote:"TVA non applicable, art. 293 B du CGI",
-holder:"Aaddouz Mohammed / Azul Clean",
-iban:"FR76 1695 8000 0174 1678 7385 086", bic:"QNTOFRP1XXX",
-siren:"995 117 470", siret:"995 117 470 00014",
-activity:"Nettoyage courant des bâtiments"
-});
-const normSite = s => ({
-id: s.id || ("site-" + Date.now()),
-name: s.name || "Site sans nom",
-lastName: s.lastName ?? s.client ?? "",
-firstName: s.firstName ?? "",
-email: s.email ?? "",
-phone: s.phone ?? "",
-siret: s.siret ?? "",
-siren: s.siren ?? "",
-address: s.address ?? "",
-show: {
-lastName: s.show?.lastName ?? true,
-firstName: s.show?.firstName ?? true,
-email: s.show?.email ?? false,
-phone: s.show?.phone ?? false,
-siret: s.show?.siret ?? false,
-siren: s.show?.siren ?? false,
-address: s.show?.address ?? true
-},
-prices: {
-"Ménage": Number(s.prices?.["Ménage"] ?? s.price ?? 0),
-"Linge": Number(s.prices?.["Linge"] ?? 0),
-"Conso": Number(s.prices?.["Conso"] ?? 0),
-"Mission spéciale": Number(s.prices?.["Mission spéciale"] ?? 0)
-}
-});
-function loadState() {
-try {
-const raw = localStorage.getItem(KEY) || localStorage.getItem("azul_clean_v381_passages") || localStorage.getItem("azul_clean_v38_passages") || localStorage.getItem("azul_clean_v37_passages") || localStorage.getItem("azul_clean_v36_passages");
-if (raw) {
-const p = JSON.parse(raw);
-const sites = Array.isArray(p.sites) && p.sites.length ? p.sites.map(normSite) : [normSite({id:"site-1",name:"Chaleureux Chalet combloux",lastName:"Linge médiane",address:"210 route de combe combloux",prices:{"Ménage":150,"Linge":64,"Conso":10,"Mission spéciale":0}})];
-return { company: {...defComp(), ...(p.company || {})}, sites, passages: Array.isArray(p.passages) ? p.passages : [] };
-}
-} catch (_) {}
+const STORAGE_KEY = 'azul_clean_v4_state';
+const FIREBASE_CONFIG = {
+apiKey: 'YOUR_FIREBASE_API_KEY',
+authDomain: 'YOUR_PROJECT.firebaseapp.com',
+projectId: 'YOUR_PROJECT_ID',
+storageBucket: 'YOUR_PROJECT.appspot.com',
+messagingSenderId: 'YOUR_SENDER_ID',
+appId: 'YOUR_APP_ID'
+};
+
+let db = null;
+let syncTimer = null;
+
+function createDefaultState() {
 return {
-company: defComp(),
-sites: [normSite({id:"site-1",name:"Chaleureux Chalet combloux",lastName:"Linge médiane",address:"210 route de combe combloux",prices:{"Ménage":150,"Linge":64,"Conso":10,"Mission spéciale":0}})],
-passages: []
-};
-}
-let state = loadState(), editingSiteId = null, tempComp = null, lastInv = null;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} };
-const openModal = id => $(id).classList.add("open");
-window.closeModal = id => $(id).classList.remove("open");
-const fmtDate = iso => { if (!iso) return ""; const [y,m,d] = iso.split("-"); return `${d}/${m}/${y}`; };
-const curSite = () => state.sites.find(s => s.id === $("siteSelect").value) || state.sites[0];
-const clientLines = s => {
-if (!s) return [];
-const sh = s.show || {};
-const lines = [];
-const nomPrenom = [sh.lastName && s.lastName, sh.firstName && s.firstName].filter(Boolean).join(" ");
-if (nomPrenom) lines.push(nomPrenom);
-if (s.name) lines.push(s.name);
-if (sh.address && s.address) lines.push(s.address);
-if (sh.email && s.email) lines.push(`E-mail : ${s.email}`);
-if (sh.phone && s.phone) lines.push(`Tél : ${s.phone}`);
-if (sh.siret && s.siret) lines.push(`SIRET : ${s.siret}`);
-if (sh.siren && s.siren) lines.push(`SIREN : ${s.siren}`);
-return lines;
-};
-const applyCropTransform = (img, c, boxW) => {
-if (!img) return;
-if (!c?.logo) { img.style.display = "none"; return; }
-img.src = c.logo; img.style.display = "block";
-const scale = boxW / 130;
-img.style.transform = `translate(-50%,-50%) translate(${(c.x||0)*scale}px,${(c.y||0)*scale}px) scale(${c.zoom||1})`;
-};
-function buildCroppedLogoDataUrl(c, size = 360) {
-return new Promise(resolve => {
-if (!c?.logo) return resolve("");
-const img = new Image();
-img.onload = () => {
-const canvas = document.createElement("canvas");
-canvas.width = size; canvas.height = size;
-const ctx = canvas.getContext("2d");
-ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, size, size);
-const ratio = Math.min(size / img.width, size / img.height) * (c.zoom || 1);
-const drawW = img.width * ratio, drawH = img.height * ratio;
-const scale = size / 130;
-ctx.drawImage(img, (size - drawW) / 2 + (c.x || 0) * scale, (size - drawH) / 2 + (c.y || 0) * scale, drawW, drawH);
-resolve(canvas.toDataURL("image/png"));
-};
-img.onerror = () => resolve(c.logo);
-img.src = c.logo;
-});
-}
-function syncCropPreview() {
-$("zoomVal").textContent = `${Math.round((tempComp.zoom || 1) * 100)}%`;
-$("logoZoom").value = tempComp.zoom || 1;
-$("logoX").value = tempComp.x || 0;
-$("logoY").value = tempComp.y || 0;
-applyCropTransform($("cropImg"), tempComp, 130);
-}
-$("btnCompany").onclick = () => {
-tempComp = {...defComp(), ...state.company};
-$("compLogoFile").value = "";
-$("compName").value = tempComp.name; $("compOwner").value = tempComp.owner;
-$("compAddress").value = tempComp.address; $("compPhone").value = tempComp.phone;
-$("compEmail").value = tempComp.email; $("compInvNum").value = tempComp.invNum;
-$("compIssueDate").value = tempComp.issueDate; $("compPeriod").value = tempComp.period;
-$("compVatRate").value = tempComp.vatRate; $("compVatNote").value = tempComp.vatNote;
-$("compHolder").value = tempComp.holder; $("compIban").value = tempComp.iban;
-$("compBic").value = tempComp.bic; $("compSiren").value = tempComp.siren;
-$("compSiret").value = tempComp.siret; $("compActivity").value = tempComp.activity;
-syncCropPreview(); openModal("companyModal");
-};
-$("compLogoFile").onchange = e => {
-const f = e.target.files?.[0]; if (!f) return;
-const r = new FileReader();
-r.onload = () => { tempComp.logo = String(r.result || ""); tempComp.zoom = 1; tempComp.x = 0; tempComp.y = 0; syncCropPreview(); };
-r.readAsDataURL(f);
-};
-$("logoZoom").oninput = () => { tempComp.zoom = +$("logoZoom").value; syncCropPreview(); };
-$("logoX").oninput = () => { tempComp.x = +$("logoX").value; syncCropPreview(); };
-$("logoY").oninput = () => { tempComp.y = +$("logoY").value; syncCropPreview(); };
-$("btnRemoveLogo").onclick = () => { tempComp.logo = ""; $("compLogoFile").value = ""; syncCropPreview(); };
-$("btnSaveCompany").onclick = () => {
-state.company = {
-...tempComp,
-name: $("compName").value.trim() || "AZUL CLEAN",
-owner: $("compOwner").value.trim(), address: $("compAddress").value.trim(),
-phone: $("compPhone").value.trim(), email: $("compEmail").value.trim(),
-invNum: $("compInvNum").value.trim(), issueDate: $("compIssueDate").value.trim(),
-period: $("compPeriod").value.trim(), vatRate: +$("compVatRate").value || 0,
-vatNote: $("compVatNote").value.trim(), holder: $("compHolder").value.trim(),
-iban: $("compIban").value.trim(), bic: $("compBic").value.trim(),
-siren: $("compSiren").value.trim(), siret: $("compSiret").value.trim(),
-activity: $("compActivity").value.trim()
-};
-save(); closeModal("companyModal");
-};
-const syncSpecial = () => {
-const k = $("cbSpecial").checked;
-$("cbSpecial").closest(".task-pill").classList.toggle("checked", k);
-$("specialDetailBox").classList.toggle("hidden", !k);
-if (!k) $("specialDetailInput").value = "";
-};
-$("tabPassages").onclick = () => {
-$("tabPassages").classList.add("active"); $("tabSpecial").classList.remove("active");
-$("viewPassages").classList.remove("hidden"); $("viewSpecial").classList.add("hidden");
-};
-$("tabSpecial").onclick = () => {
-$("tabSpecial").classList.add("active"); $("tabPassages").classList.remove("active");
-$("viewSpecial").classList.remove("hidden"); $("viewPassages").classList.add("hidden");
-renderLists();
-};
-document.querySelectorAll(".task-pill input").forEach(cb => {
-cb.addEventListener("change", () => {
-cb.closest(".task-pill").classList.toggle("checked", cb.checked);
-if (cb === $("cbSpecial")) syncSpecial();
-});
-});
-const itemLines = (site, p) => (p.tasks || []).map(t => ({
-date: p.date,
-label: t + (t === "Mission spéciale" && p.specialDetail ? ` (${p.specialDetail})` : ""),
-amount: Number(site?.prices?.[t] || 0)
-}));
-const passageSum = (site, p) => itemLines(site, p).reduce((a, b) => a + b.amount, 0);
-const cardHtml = p => {
-const s = curSite();
-return `<div class="item"><div><strong>${esc(fmtDate(p.date))}</strong> <span class="muted">· ${passageSum(s, p).toFixed(2)} €</span><div class="tags">${(p.tasks||[]).map(t=>`<span class="tag ${t==="Mission spéciale"?"special":""}">${esc(t)}</span>`).join("")}</div></div><button type="button" class="btn-danger" onclick="delPassage('${esc(p.id)}')">Suppr.</button></div>`;
-};
-function renderLists() {
-const s = curSite(), id = $("siteSelect").value;
-const meta = [];
-const ident = [s?.lastName, s?.firstName].filter(Boolean).join(" ");
-if (ident) meta.push(`<strong>Client :</strong> ${esc(ident)}`);
-if (s?.address) meta.push(`<strong>Adresse :</strong> ${esc(s.address)}`);
-if (s?.email) meta.push(`<strong>E-mail :</strong> ${esc(s.email)}`);
-if (s?.phone) meta.push(`<strong>Tél :</strong> ${esc(s.phone)}`);
-if (s?.siret) meta.push(`<strong>SIRET :</strong> ${esc(s.siret)}`);
-if (s?.siren) meta.push(`<strong>SIREN :</strong> ${esc(s.siren)}`);
-$("siteMetaSummary").innerHTML = meta.join("<br>");
-$("siteMetaSummary").classList.toggle("hidden", !$("siteMetaSummary").innerHTML);
-$("sitePricesSummary").textContent = s ? `Ménage ${s.prices["Ménage"].toFixed(2)}€ · Linge ${s.prices["Linge"].toFixed(2)}€ · Conso ${s.prices["Conso"].toFixed(2)}€ · Spéciale ${s.prices["Mission spéciale"].toFixed(2)}€` : "";
-const items = state.passages.filter(p => p.siteId === id).slice().reverse();
-$("passagesList").innerHTML = items.length ? items.map(cardHtml).join("") : `<div class="muted" style="text-align:center;">Aucune date.</div>`;
-const sp = items.filter(p => (p.tasks || []).includes("Mission spéciale"));
-$("specialList").innerHTML = sp.length ? sp.map(cardHtml).join("") : `<div class="muted" style="text-align:center;">Aucune mission spéciale.</div>`;
-}
-function renderSites() {
-const cur = $("siteSelect").value;
-$("siteSelect").innerHTML = state.sites.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
-if (state.sites.some(s => s.id === cur)) $("siteSelect").value = cur;
-renderLists();
-}
-$("siteSelect").onchange = renderLists;
-$("btnAddSite").onclick = () => {
-editingSiteId = null; $("siteModalTitle").textContent = "Nouveau site / client";
-$("siteNameInput").value = $("siteLastNameInput").value = $("siteFirstNameInput").value = $("siteEmailInput").value = $("sitePhoneInput").value = $("siteSiretInput").value = $("siteSirenInput").value = $("siteAddressInput").value = "";
-$("showClientLastName").checked = $("showClientFirstName").checked = $("showClientAddress").checked = true;
-$("showClientEmail").checked = $("showClientPhone").checked = $("showClientSiret").checked = $("showClientSiren").checked = false;
-$("priceMenage").value = $("priceLinge").value = $("priceConso").value = $("priceSpecial").value = "0";
-openModal("siteModal");
-};
-$("btnEditSite").onclick = () => {
-const s = curSite(); if (!s) return;
-editingSiteId = s.id; $("siteModalTitle").textContent = "Modifier le site / client";
-$("siteNameInput").value = s.name; $("siteLastNameInput").value = s.lastName || ""; $("siteFirstNameInput").value = s.firstName || "";
-$("siteEmailInput").value = s.email || ""; $("sitePhoneInput").value = s.phone || "";
-$("siteSiretInput").value = s.siret || ""; $("siteSirenInput").value = s.siren || ""; $("siteAddressInput").value = s.address || "";
-const sh = s.show || {};
-$("showClientLastName").checked = sh.lastName !== false; $("showClientFirstName").checked = sh.firstName !== false;
-$("showClientEmail").checked = !!sh.email; $("showClientPhone").checked = !!sh.phone;
-$("showClientSiret").checked = !!sh.siret; $("showClientSiren").checked = !!sh.siren;
-$("showClientAddress").checked = sh.address !== false;
-$("priceMenage").value = s.prices["Ménage"]; $("priceLinge").value = s.prices["Linge"];
-$("priceConso").value = s.prices["Conso"]; $("priceSpecial").value = s.prices["Mission spéciale"];
-openModal("siteModal");
-};
-$("btnSaveSite").onclick = () => {
-const name = $("siteNameInput").value.trim(); if (!name) return alert("Nom du site requis.");
-const data = {
-name,
-lastName: $("siteLastNameInput").value.trim(), firstName: $("siteFirstNameInput").value.trim(),
-email: $("siteEmailInput").value.trim(), phone: $("sitePhoneInput").value.trim(),
-siret: $("siteSiretInput").value.trim(), siren: $("siteSirenInput").value.trim(),
-address: $("siteAddressInput").value.trim(),
-show: {
-lastName: $("showClientLastName").checked, firstName: $("showClientFirstName").checked,
-email: $("showClientEmail").checked, phone: $("showClientPhone").checked,
-siret: $("showClientSiret").checked, siren: $("showClientSiren").checked,
-address: $("showClientAddress").checked
+company: {
+name: 'AZUL CLEAN',
+owner: '',
+phone: '',
+email: '',
+siren: '',
+siret: '',
+activity: 'Nettoyage & Intendance',
+address: '',
+vatRate: 0,
+vatNote: 'TVA non applicable, art. 293 B du CGI',
+holder: '',
+iban: '',
+bic: '',
+invoiceNum: '172',
+issueDate: '',
+period: '',
+logoDataUrl: '',
+logoCrop: { scale: 1, x: 0, y: 0 }
 },
-prices: { "Ménage": +$("priceMenage").value || 0, "Linge": +$("priceLinge").value || 0, "Conso": +$("priceConso").value || 0, "Mission spéciale": +$("priceSpecial").value || 0 }
+sites: [
+{
+id: 'site_' + Date.now(),
+name: 'Chalet Principal',
+clientName: '',
+clientFirst: '',
+email: '',
+phone: '',
+siret: '',
+siren: '',
+address: '',
+showFields: { name: true, email: false, phone: false, siret: false, siren: false, address: true },
+prices: { menage: 0, linge: 0, conso: 0, special: 0 },
+passages: []
+}
+],
+activeSiteId: null,
+editingSiteId: null
 };
-if (editingSiteId) { Object.assign(state.sites.find(s => s.id === editingSiteId) || {}, data); save(); renderSites(); }
-else { const id = "site-" + Date.now(); state.sites.push({id, ...data}); save(); renderSites(); $("siteSelect").value = id; renderLists(); }
-closeModal("siteModal");
+}
+
+let state = createDefaultState();
+
+function migratePassages(site) {
+
+const prices = site.prices || {};
+
+site.prices = {
+
+menage: Number(prices.menage || 0),
+
+linge: Number(prices.linge || 0),
+
+conso: Number(prices.conso || 0),
+
+special: Number(prices.special || 0)
+
 };
-$("btnAddDate").onclick = () => {
-if (!$("siteSelect").value || !$("dateInput").value) return;
-const tasks = [...document.querySelectorAll(".task-pill input:checked")].map(c => c.value);
-state.passages.push({id:"p-"+Date.now(), siteId:$("siteSelect").value, date:$("dateInput").value, tasks, specialDetail:$("cbSpecial").checked ? $("specialDetailInput").value.trim() : ""});
-save(); $("cbSpecial").checked = false; syncSpecial(); renderLists();
+
+site.passages = (site.passages || []).map(p => {
+
+const tasks = Array.isArray(p.tasks) ? p.tasks : ['Ménage'];
+
+const hasSpecial = tasks.includes('Mission spéciale');
+
+const customSpecial = p.specialPrice !== undefined && p.specialPrice !== '' && p.specialPrice !== null
+
+? Number(p.specialPrice)
+
+: null;
+
+const snap = normalizePriceSnapshot(p.priceSnapshot || {}, site.prices);
+
+if (hasSpecial && customSpecial !== null && !Number.isNaN(customSpecial)) {
+
+snap.special = customSpecial;
+
+}
+
+return {
+
+...p,
+
+tasks,
+
+priceSnapshot: snap,
+
+invoiced: Boolean(p.invoiced),
+
+invoiceNum: p.invoiceNum || ''
+
 };
-window.delPassage = id => { state.passages = state.passages.filter(p => p.id !== id); save(); renderLists(); };
-$("btnInvoice").onclick = () => {
-const s = curSite(); if (!s) return;
-const c = state.company, rows = state.passages.filter(p => p.siteId === s.id).flatMap(p => itemLines(s, p));
-const sub = rows.reduce((a, b) => a + b.amount, 0), vatAmt = sub * (Number(c.vatRate || 0) / 100), total = sub + vatAmt;
-const cLines = clientLines(s);
-lastInv = {s, c, rows, sub, vatAmt, total, cLines};
-$("invoiceBody").innerHTML = `<div class="inv-sheet"><div class="inv-top"><div class="inv-logo-frame"><img id="invLogoImg" alt="" /></div><div class="inv-company-mid"><strong>${esc(c.name)}</strong><br>${esc(c.owner)}<br>${esc(c.address).replace(/\n/g,"<br>")}<br>${esc(c.phone)}<br>${esc(c.email)}</div><div class="inv-title-big">FACTURE</div></div><div class="inv-meta-row"><div class="inv-meta-box"><strong>N° FACTURE :</strong> ${esc(c.invNum)}<br><strong>DATE D'ÉMISSION :</strong> ${esc(c.issueDate)}<br><strong>PÉRIODE :</strong> ${esc(c.period)}</div><div class="inv-client-box"><strong>CLIENT</strong><br>${cLines.map(esc).join("<br>")}</div></div><table class="inv-table"><thead><tr><th>DATES</th><th>PRESTATIONS</th><th style="text-align:right;">PRIX</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fmtDate(r.date))}</td><td>${esc(r.label)}</td><td style="text-align:right;">${r.amount.toFixed(2).replace(".",",")} EUROS</td></tr>`).join("") || `<tr><td colspan="3" class="muted">Aucune prestation.</td></tr>`}</tbody></table><table class="inv-totals"><tr><td>SOUS - TOTAL</td><td style="text-align:right;">${sub.toFixed(2).replace(".",",")} euros</td></tr><tr><td>TVA</td><td style="text-align:right;">${vatAmt.toFixed(2).replace(".",",")} euros</td></tr><tr><td><strong>TOTAL À PAYER</strong></td><td style="text-align:right;"><strong>${total.toFixed(2).replace(".",",")} euros</strong></td></tr></table><div class="inv-vat-note">${esc(c.vatNote)}</div><div class="inv-bottom"><div><div class="inv-bottom-hd">RÈGLEMENT PAR VIREMENTS</div><div class="inv-bottom-bd">Titulaire : ${esc(c.holder)}<br>IBAN : ${esc(c.iban)}<br>BIC : ${esc(c.bic)}</div></div><div><div class="inv-bottom-hd">INFORMATIONS ENTREPRISE</div><div class="inv-bottom-bd">SIREN : ${esc(c.siren)}<br>SIRET : ${esc(c.siret)}<br>Activité : ${esc(c.activity)}</div></div></div></div>`;
-openModal("invoiceModal");
-applyCropTransform($("invLogoImg"), c, 120);
+
+});
+
+}
+
+function formatDateFr(iso) {
+
+if (!iso) return '';
+
+const parts = iso.split('-');
+
+if (parts.length !== 3) return iso;
+
+return `${parts[2]}/${parts[1]}/${parts[0]}`;
+
+}
+
+function getMonthNameFr(iso) {
+
+if (!iso) return '';
+
+const d = new Date(iso + 'T12:00:00');
+
+if (Number.isNaN(d.getTime())) return '';
+
+const label = d.toLocaleDateString('fr-FR', { month: 'long' });
+
+return label.charAt(0).toUpperCase() + label.slice(1);
+
+}
+
+function getLatestPassageDate(site) {
+
+const dates = (site?.passages || []).map(p => p.date).filter(Boolean).sort();
+
+return dates.length ? dates[dates.length - 1] : '';
+
+}
+
+function computeInvoiceDates(site) {
+
+const latest = getLatestPassageDate(site);
+
+const autoIssue = latest ? formatDateFr(latest) : formatDateFr(new Date().toISOString().slice(0, 10));
+
+const autoPeriod = latest ? getMonthNameFr(latest) : getMonthNameFr(new Date().toISOString().slice(0, 10));
+
+return {
+
+issueDate: state.company.issueDate || autoIssue,
+
+period: state.company.period || autoPeriod,
+
+autoIssue,
+
+autoPeriod
+
 };
-$("btnDownloadPdf").onclick = async () => {
-if (!lastInv) return;
-const jsPDF = window.jspdf?.jsPDF; if (!jsPDF) return window.print();
-const {s, c, rows, sub, vatAmt, total, cLines} = lastInv;
-const doc = new jsPDF({unit:"mm", format:"a4"});
-doc.setFillColor(226,232,240); doc.rect(12,12,186,32,"F");
-const cropped = await buildCroppedLogoDataUrl(c, 360);
-if (cropped) { try { doc.addImage(cropped, "PNG", 14, 14, 28, 28); } catch (_) {} }
-doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.text(c.name||"AZUL CLEAN", 46, 19);
-doc.setFontSize(18); doc.text("FACTURE", 194, 29, {align:"right"});
-doc.setFont("helvetica","normal"); doc.setFontSize(9);
-[c.owner, ...(c.address?c.address.split(/\r?\n/):[]), c.phone, c.email].filter(Boolean).forEach((l,i) => doc.text(l, 46, 24+i*4));
-doc.rect(12,48,90,26); doc.rect(108,48,90,26);
-doc.text(`N° FACTURE : ${c.invNum}`, 14, 54); doc.text(`DATE D'EMISSION : ${c.issueDate}`, 14, 60); doc.text(`PERIODE : ${c.period}`, 14, 66);
-doc.setFont("helvetica","bold"); doc.text("CLIENT", 110, 54); doc.setFont("helvetica","normal"); doc.setFontSize(8);
-(cLines || []).slice(0, 4).forEach((l, i) => doc.text(l, 110, 59 + i * 3.8));
-doc.setFontSize(9);
-let y = 82; doc.setFillColor(0,91,150); doc.rect(12,y-5,186,7,"F");
-doc.setTextColor(255,255,255); doc.setFont("helvetica","bold");
-doc.text("DATES", 14, y); doc.text("PRESTATIONS", 52, y); doc.text("PRIX", 194, y, {align:"right"});
-doc.setTextColor(0,0,0); doc.setFont("helvetica","normal"); y += 6;
-rows.forEach(r => { if (y>255){doc.addPage();y=20;} doc.text(fmtDate(r.date),14,y); doc.text(r.label,52,y); doc.text(`${r.amount.toFixed(2)} EUROS`,194,y,{align:"right"}); y+=6; });
-y += 6; doc.text(`SOUS - TOTAL : ${sub.toFixed(2)} euros`, 194, y, {align:"right"});
-y += 6; doc.text(`TVA : ${vatAmt.toFixed(2)} euros`, 194, y, {align:"right"});
-y += 6; doc.setFont("helvetica","bold"); doc.text(`TOTAL A PAYER : ${total.toFixed(2)} euros`, 194, y, {align:"right"});
-y += 8; doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.text(c.vatNote||"", 105, y, {align:"center"});
-y += 8; doc.rect(12,y,90,22); doc.rect(108,y,90,22);
-doc.text(`Titulaire : ${c.holder}`, 14, y+6); doc.text(`IBAN : ${c.iban}`, 14, y+12); doc.text(`BIC : ${c.bic}`, 14, y+18);
-doc.text(`SIREN : ${c.siren}`, 110, y+6); doc.text(`SIRET : ${c.siret}`, 110, y+12); doc.text(`Activite : ${c.activity}`, 110, y+18);
-doc.save(`Facture_${c.invNum || "AZUL_CLEAN"}.pdf`);
+
+}
+
+function normalizePriceSnapshot(raw = {}, sitePrices = {}) {
+return {
+menage: Number(raw.menage ?? sitePrices.menage ?? 0) || 0,
+linge: Number(raw.linge ?? sitePrices.linge ?? 0) || 0,
+conso: Number(raw.conso ?? sitePrices.conso ?? 0) || 0,
+special: Number(raw.special ?? sitePrices.special ?? 0) || 0
 };
+}
+function saveState(syncRemote = true) {
 try {
-$("dateInput").value = new Date().toISOString().slice(0, 10);
-syncSpecial();
-renderSites();
+localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 } catch (e) {
-alert("Erreur au démarrage : " + e.message);
+console.warn('Erreur sauvegarde localStorage :', e);
 }
-const AZUL_FIREBASE_CONFIG = {
-apiKey: "AIzaSyAgGx1PU4MC-4K7KnI_p9I_xIW6o8I8jLg",
-authDomain: "azul-clean.firebaseapp.com",
-projectId: "azul-clean",
-storageBucket: "azul-clean.firebasestorage.app",
-messagingSenderId: "580125609176",
-appId: "1:580125609176:web:eec6544353f67011465bad",
-measurementId: "G-6802E5FJ2D"
-};
-if (!firebase.apps.length) { firebase.initializeApp(AZUL_FIREBASE_CONFIG); }
-const auth = firebase.auth();
-const db = firebase.firestore();
-let activeDocRef = null, azulUnsub = null, azulApplyingRemote = false;
-
-function azulPushLocalToCloud() {
-if (!activeDocRef) return Promise.resolve();
-const snapshot = {};
-for (let i = 0; i < localStorage.length; i++) {
-const k = localStorage.key(i);
-if (k && !k.startsWith("firebase:")) snapshot[k] = localStorage.getItem(k);
+if (syncRemote && db) {
+clearTimeout(syncTimer);
+syncTimer = setTimeout(() => {
+db.collection('azul_clean_v4').doc('main').set({
+state,
+updatedAt: Date.now()
+}).catch(err => console.warn('Erreur synchro Firestore :', err));
+}, 400);
 }
-return activeDocRef.set({ data: snapshot, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
 }
 
-const _origSetItem = localStorage.setItem.bind(localStorage);
-localStorage.setItem = function (key, value) {
-_origSetItem(key, value);
-if (!azulApplyingRemote && activeDocRef && !String(key).startsWith("firebase:")) {
-azulPushLocalToCloud().catch((err) => console.warn("Sync Firestore:", err));
-}
-};
-
-$("azulLoginBtn").onclick = async () => {
-$("azulAuthError").textContent = "";
-try {
-await auth.signInWithEmailAndPassword($("azulEmail").value.trim(), $("azulPassword").value);
-} catch (err) {
-$("azulAuthError").textContent = "E-mail ou mot de passe incorrect.";
-}
-};
-
-$("azulSyncBtn").onclick = async () => {
-const btn = $("azulSyncBtn");
-if (!activeDocRef) { alert("Connectez-vous d'abord."); return; }
-btn.disabled = true;
-btn.textContent = "Envoi...";
-try {
-_origSetItem(KEY, JSON.stringify(state));
-await azulPushLocalToCloud();
-btn.textContent = "✓ Synchronisé !";
-} catch (err) {
-console.error("Erreur sync:", err);
-btn.textContent = "Erreur";
-alert("Impossible d'envoyer vers Firebase : " + (err.message || err));
-}
-setTimeout(() => {
-btn.disabled = false;
-btn.textContent = "☁ Sauvegarder & Sync";
-}, 2000);
-};
-
-$("azulLogoutBtn").onclick = async () => {
-if (azulUnsub) { azulUnsub(); azulUnsub = null; }
-activeDocRef = null;
-await auth.signOut();
-};
-
-auth.onAuthStateChanged((user) => {
-if (azulUnsub) { azulUnsub(); azulUnsub = null; }
-if (!user) {
-activeDocRef = null;
-$("azulAuthScreen").classList.remove("hidden");
-$("azulApp").classList.add("hidden");
+function initFirebase() {
+if (!window.firebase || !FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith('YOUR_')) {
 return;
 }
-$("azulAuthScreen").classList.add("hidden");
-$("azulApp").classList.remove("hidden");
-$("azulUserEmail").textContent = user.email;
-activeDocRef = db.collection("users").doc(user.uid).collection("azul_clean").doc("facture_state");
-azulUnsub = activeDocRef.onSnapshot((doc) => {
-if (!doc.exists || azulApplyingRemote) return;
-const remote = doc.data()?.data;
-if (!remote || typeof remote !== "object") return;
-let changed = false;
-azulApplyingRemote = true;
 try {
-Object.entries(remote).forEach(([k, v]) => {
-if (localStorage.getItem(k) !== v) { _origSetItem(k, v); changed = true; }
+if (!firebase.apps.length) {
+firebase.initializeApp(FIREBASE_CONFIG);
+}
+db = firebase.firestore();
+db.collection('azul_clean_v4').doc('main').onSnapshot(snap => {
+if (!snap.exists) return;
+const remote = snap.data()?.state;
+if (!remote || !Array.isArray(remote.sites)) return;
+const remoteUpdated = snap.data()?.updatedAt || 0;
+const localUpdated = Number(localStorage.getItem(STORAGE_KEY + '_ts') || 0);
+if (remoteUpdated > localUpdated) {
+state = { ...createDefaultState(), ...remote, company: { ...createDefaultState().company, ...(remote.company || {}) } };
+state.sites.forEach(migratePassages);
+if (!state.activeSiteId && state.sites[0]) state.activeSiteId = state.sites[0].id;
+localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+localStorage.setItem(STORAGE_KEY + '_ts', String(remoteUpdated));
+renderAll();
+}
 });
-} finally { azulApplyingRemote = false; }
-if (changed) { state = loadState(); renderSites(); }
+} catch (e) {
+console.warn('Firebase non initialisé :', e);
+}
+}
+
+function getActiveSite() {
+return state.sites.find(s => s.id === state.activeSiteId) || state.sites[0] || null;
+}
+
+function getTaskPrice(site, passage, taskName) {
+const snap = passage?.priceSnapshot || {};
+const prices = site?.prices || {};
+if (taskName === 'Ménage') return Number(snap.menage ?? prices.menage ?? 0) || 0;
+if (taskName === 'Linge') return Number(snap.linge ?? prices.linge ?? 0) || 0;
+if (taskName === 'Conso') return Number(snap.conso ?? prices.conso ?? 0) || 0;
+if (taskName === 'Mission spéciale') {
+if (passage?.specialPrice !== undefined && passage?.specialPrice !== '' && passage?.specialPrice !== null) {
+return Number(passage.specialPrice) || 0;
+}
+return Number(snap.special ?? prices.special ?? 0) || 0;
+}
+return 0;
+}
+
+function buildPassageLines(site, passage) {
+const tasks = Array.isArray(passage.tasks) ? passage.tasks : [];
+return tasks.map(task => {
+const unitPrice = getTaskPrice(site, passage, task);
+const label = task === 'Mission spéciale' && passage.specialDetail
+? `Mission spéciale (${passage.specialDetail})`
+: task;
+return { date: passage.date, task, label, unitPrice, invoiced: Boolean(passage.invoiced), invoiceNum: passage.invoiceNum || '' };
+});
+}
+
+function getPassageTotal(site, passage) {
+return buildPassageLines(site, passage).reduce((sum, l) => sum + l.unitPrice, 0);
+}
+function escapeHtml(str) {
+return String(str ?? '')
+.replace(/&/g, '&amp;')
+.replace(/</g, '&lt;')
+.replace(/>/g, '&gt;')
+.replace(/"/g, '&quot;');
+}
+
+function renderSiteSelect() {
+const sel = document.getElementById('siteSelect');
+sel.innerHTML = '';
+state.sites.forEach(site => {
+const opt = document.createElement('option');
+opt.value = site.id;
+opt.textContent = site.name || 'Site sans nom';
+if (site.id === state.activeSiteId) opt.selected = true;
+sel.appendChild(opt);
+});
+}
+
+function renderSiteSummary() {
+const site = getActiveSite();
+const metaEl = document.getElementById('siteMetaSummary');
+const pricesEl = document.getElementById('sitePricesSummary');
+const invInput = document.getElementById('quickInvNumInput');
+
+if (!site) {
+metaEl.classList.add('hidden');
+pricesEl.textContent = '';
+return;
+}
+
+const parts = [];
+const fullName = [site.clientFirst, site.clientName].filter(Boolean).join(' ');
+if (fullName) parts.push(`Client : ${escapeHtml(fullName)}`);
+if (site.phone) parts.push(`Tél : ${escapeHtml(site.phone)}`);
+if (site.email) parts.push(`Email : ${escapeHtml(site.email)}`);
+if (site.address) parts.push(`Adresse : ${escapeHtml(site.address)}`);
+
+if (parts.length) {
+metaEl.innerHTML = parts.join(' • ');
+metaEl.classList.remove('hidden');
+} else {
+metaEl.classList.add('hidden');
+}
+
+const p = site.prices || {};
+pricesEl.textContent = `Tarifs : Ménage ${Number(p.menage || 0).toFixed(2)} € | Linge ${Number(p.linge || 0).toFixed(2)} € | Conso ${Number(p.conso || 0).toFixed(2)} € | Spéciale ${Number(p.special || 0).toFixed(2)} €`;
+
+if (document.activeElement !== invInput) {
+invInput.value = state.company.invoiceNum ?? '';
+}
+}
+
+function renderPassages() {
+const site = getActiveSite();
+const listEl = document.getElementById('passagesList');
+const specialEl = document.getElementById('specialList');
+listEl.innerHTML = '';
+specialEl.innerHTML = '';
+
+if (!site || !site.passages.length) {
+listEl.innerHTML = '<div class="muted">Aucun passage enregistré pour ce site.</div>';
+specialEl.innerHTML = '<div class="muted">Aucune mission spéciale.</div>';
+return;
+}
+
+const sorted = [...site.passages].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+let specialCount = 0;
+
+sorted.forEach(p => {
+const total = getPassageTotal(site, p);
+const hasSpecial = Array.isArray(p.tasks) && p.tasks.includes('Mission spéciale');
+const row = document.createElement('div');
+row.className = 'item' + (p.invoiced ? ' locked' : '');
+
+const tagsHtml = (p.tasks || [])
+.map(t => `<span class="tag ${t === 'Mission spéciale' ? 'special' : ''}">${escapeHtml(t)}</span>`)
+.join('');
+const invBadge = p.invoiced
+? `<span class="tag invoiced">Facturée #${escapeHtml(p.invoiceNum || state.company.invoiceNum || '')}</span>`
+: '';
+const detailText = p.specialDetail ? `<div class="muted" style="margin-top:3px;">Détail : ${escapeHtml(p.specialDetail)}</div>` : '';
+
+row.innerHTML = `
+<div>
+<strong>${escapeHtml(formatDateFr(p.date))}</strong> — <span>${total.toFixed(2)} €</span>
+<div class="tags">${tagsHtml}${invBadge}</div>
+${detailText}
+</div>
+<div class="row">
+<button type="button" class="btn-outline" data-toggle-inv="${p.id}" style="padding:6px 10px; font-size:12px;">
+${p.invoiced ? 'Déverrouiller' : 'Marquer facturée'}
+</button>
+<button type="button" class="btn-danger" data-del-passage="${p.id}">Suppr.</button>
+</div>
+`;
+listEl.appendChild(row);
+
+if (hasSpecial) {
+specialCount++;
+const sRow = document.createElement('div');
+sRow.className = 'item' + (p.invoiced ? ' locked' : '');
+sRow.innerHTML = `
+<div>
+<strong>${escapeHtml(formatDateFr(p.date))}</strong> — ${escapeHtml(p.specialDetail || 'Mission spéciale')}
+<div class="tags"><span class="tag special">${getTaskPrice(site, p, 'Mission spéciale').toFixed(2)} €</span>${invBadge}</div>
+</div>
+<button type="button" class="btn-danger" data-del-passage="${p.id}">Suppr.</button>
+`;
+specialEl.appendChild(sRow);
+}
+});
+
+if (!specialCount) {
+specialEl.innerHTML = '<div class="muted">Aucune mission spéciale.</div>';
+}
+}
+
+function renderAll() {
+renderSiteSelect();
+renderSiteSummary();
+renderPassages();
+}
+function syncLogoPreview() {
+const img = document.getElementById('logoPreviewImg');
+const crop = state.company.logoCrop || { scale: 1, x: 0, y: 0 };
+if (state.company.logoDataUrl) {
+img.src = state.company.logoDataUrl;
+img.style.transform = `translate(${crop.x}%, ${crop.y}%) scale(${crop.scale})`;
+} else {
+img.removeAttribute('src');
+img.style.transform = '';
+}
+}
+
+function openCompanyModal() {
+const c = state.company;
+const dates = computeInvoiceDates(getActiveSite());
+document.getElementById('cName').value = c.name || '';
+document.getElementById('cOwner').value = c.owner || '';
+document.getElementById('cPhone').value = c.phone || '';
+document.getElementById('cEmail').value = c.email || '';
+document.getElementById('cSiren').value = c.siren || '';
+document.getElementById('cSiret').value = c.siret || '';
+document.getElementById('cActivity').value = c.activity || '';
+document.getElementById('cVatRate').value = c.vatRate ?? 0;
+document.getElementById('cAddress').value = c.address || '';
+document.getElementById('cVatNote').value = c.vatNote || '';
+document.getElementById('cHolder').value = c.holder || '';
+document.getElementById('cIban').value = c.iban || '';
+document.getElementById('cBic').value = c.bic || '';
+document.getElementById('cInvNum').value = c.invoiceNum || '';
+document.getElementById('cIssueDate').value = c.issueDate || dates.autoIssue;
+document.getElementById('cPeriod').value = c.period || dates.autoPeriod;
+
+const crop = c.logoCrop || { scale: 1, x: 0, y: 0 };
+document.getElementById('cLogoScale').value = crop.scale;
+document.getElementById('cLogoX').value = crop.x;
+document.getElementById('cLogoY').value = crop.y;
+syncLogoPreview();
+
+document.getElementById('companyModal').classList.remove('hidden');
+}
+
+function saveCompanyModal() {
+const c = state.company;
+c.name = document.getElementById('cName').value.trim() || 'AZUL CLEAN';
+c.owner = document.getElementById('cOwner').value.trim();
+c.phone = document.getElementById('cPhone').value.trim();
+c.email = document.getElementById('cEmail').value.trim();
+c.siren = document.getElementById('cSiren').value.trim();
+c.siret = document.getElementById('cSiret').value.trim();
+c.activity = document.getElementById('cActivity').value.trim();
+c.vatRate = Number(document.getElementById('cVatRate').value || 0);
+c.address = document.getElementById('cAddress').value.trim();
+c.vatNote = document.getElementById('cVatNote').value.trim();
+c.holder = document.getElementById('cHolder').value.trim();
+c.iban = document.getElementById('cIban').value.trim();
+c.bic = document.getElementById('cBic').value.trim();
+c.invoiceNum = document.getElementById('cInvNum').value.trim() || c.invoiceNum;
+c.issueDate = document.getElementById('cIssueDate').value.trim();
+c.period = document.getElementById('cPeriod').value.trim();
+c.logoCrop = {
+scale: Number(document.getElementById('cLogoScale').value || 1),
+x: Number(document.getElementById('cLogoX').value || 0),
+y: Number(document.getElementById('cLogoY').value || 0)
+};
+saveState(true);
+renderAll();
+document.getElementById('companyModal').classList.add('hidden');
+}
+
+function openSiteModal(isNew = false) {
+state.editingSiteId = isNew ? null : (getActiveSite()?.id || null);
+const site = isNew ? null : getActiveSite();
+document.getElementById('siteModalTitle').textContent = isNew ? 'Nouveau site / client' : 'Modifier le site / client';
+
+document.getElementById('sName').value = site?.name || '';
+document.getElementById('sClientName').value = site?.clientName || '';
+document.getElementById('sClientFirst').value = site?.clientFirst || '';
+document.getElementById('sEmail').value = site?.email || '';
+document.getElementById('sPhone').value = site?.phone || '';
+document.getElementById('sSiret').value = site?.siret || '';
+document.getElementById('sSiren').value = site?.siren || '';
+document.getElementById('sAddress').value = site?.address || '';
+
+const sf = site?.showFields || { name: true, email: false, phone: false, siret: false, siren: false, address: true };
+document.getElementById('showName').checked = Boolean(sf.name);
+document.getElementById('showEmail').checked = Boolean(sf.email);
+document.getElementById('showPhone').checked = Boolean(sf.phone);
+document.getElementById('showSiret').checked = Boolean(sf.siret);
+document.getElementById('showSiren').checked = Boolean(sf.siren);
+document.getElementById('showAddress').checked = Boolean(sf.address);
+
+const pr = site?.prices || {};
+document.getElementById('pMenage').value = pr.menage ?? 0;
+document.getElementById('pLinge').value = pr.linge ?? 0;
+document.getElementById('pConso').value = pr.conso ?? 0;
+document.getElementById('pSpecial').value = pr.special ?? 0;
+
+document.getElementById('btnDeleteSite').classList.toggle('hidden', isNew || state.sites.length <= 1);
+document.getElementById('siteModal').classList.remove('hidden');
+}
+
+function saveSiteModal() {
+const name = document.getElementById('sName').value.trim();
+if (!name) {
+alert('Merci de saisir un nom de site.');
+return;
+}
+
+const payload = {
+name,
+clientName: document.getElementById('sClientName').value.trim(),
+clientFirst: document.getElementById('sClientFirst').value.trim(),
+email: document.getElementById('sEmail').value.trim(),
+phone: document.getElementById('sPhone').value.trim(),
+siret: document.getElementById('sSiret').value.trim(),
+siren: document.getElementById('sSiren').value.trim(),
+address: document.getElementById('sAddress').value.trim(),
+showFields: {
+name: document.getElementById('showName').checked,
+email: document.getElementById('showEmail').checked,
+phone: document.getElementById('showPhone').checked,
+siret: document.getElementById('showSiret').checked,
+siren: document.getElementById('showSiren').checked,
+address: document.getElementById('showAddress').checked
+},
+prices: {
+menage: Number(document.getElementById('pMenage').value || 0),
+linge: Number(document.getElementById('pLinge').value || 0),
+conso: Number(document.getElementById('pConso').value || 0),
+special: Number(document.getElementById('pSpecial').value || 0)
+}
+};
+
+if (state.editingSiteId) {
+const idx = state.sites.findIndex(s => s.id === state.editingSiteId);
+if (idx !== -1) {
+state.sites[idx] = { ...state.sites[idx], ...payload };
+state.activeSiteId = state.sites[idx].id;
+}
+} else {
+const newSite = { id: 'site_' + Date.now(), ...payload, passages: [] };
+state.sites.push(newSite);
+state.activeSiteId = newSite.id;
+}
+
+saveState(true);
+renderAll();
+document.getElementById('siteModal').classList.add('hidden');
+}
+function getInvoiceNumberForDisplay() {
+const quickVal = document.getElementById('quickInvNumInput')?.value?.trim();
+if (quickVal) return quickVal;
+return String(state.company.invoiceNum ?? '').trim() || '1';
+}
+
+function incrementInvoiceNumber(currentNumStr) {
+const raw = String(currentNumStr ?? '').trim();
+const match = raw.match(/^(.*?)(\d+)$/);
+if (match) {
+const prefix = match[1];
+const digits = match[2];
+const next = String(Number(digits) + 1).padStart(digits.length, '0');
+return prefix + next;
+}
+const num = Number(raw);
+return Number.isFinite(num) && num > 0 ? String(num + 1) : raw;
+}
+
+function buildInvoiceData(site) {
+const c = state.company;
+const dates = computeInvoiceDates(site);
+const invNum = getInvoiceNumberForDisplay();
+
+const passages = (site.passages || [])
+.filter(p => !p.invoiced)
+.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+const lines = [];
+passages.forEach(p => {
+buildPassageLines(site, p).forEach(line => {
+lines.push({ ...line, passageId: p.id });
 });
 });
+
+const subtotal = lines.reduce((sum, l) => sum + l.unitPrice, 0);
+const vatRate = Number(c.vatRate || 0);
+const vatAmount = subtotal * (vatRate / 100);
+const total = subtotal + vatAmount;
+
+return { company: c, site, invNum, dates, passages, lines, subtotal, vatRate, vatAmount, total };
+}
+
+function openInvoiceModal() {
+const site = getActiveSite();
+if (!site) return;
+
+const quickVal = document.getElementById('quickInvNumInput').value.trim();
+if (quickVal) {
+state.company.invoiceNum = quickVal;
+saveState(true);
+}
+
+const data = buildInvoiceData(site);
+const c = data.company;
+const s = data.site;
+const sf = s.showFields || {};
+const crop = c.logoCrop || { scale: 1, x: 0, y: 0 };
+
+const clientLines = [];
+if (sf.name) {
+const full = [s.clientFirst, s.clientName].filter(Boolean).join(' ') || s.name;
+clientLines.push(`<strong>${escapeHtml(full)}</strong>`);
+}
+if (s.name && sf.name && s.name !== [s.clientFirst, s.clientName].filter(Boolean).join(' ')) {
+clientLines.push(escapeHtml(s.name));
+}
+if (sf.address && s.address) clientLines.push(escapeHtml(s.address).replace(/\n/g, '<br>'));
+if (sf.phone && s.phone) clientLines.push(`Tél : ${escapeHtml(s.phone)}`);
+if (sf.email && s.email) clientLines.push(`Email : ${escapeHtml(s.email)}`);
+if (sf.siret && s.siret) clientLines.push(`SIRET : ${escapeHtml(s.siret)}`);
+if (sf.siren && s.siren) clientLines.push(`SIREN : ${escapeHtml(s.siren)}`);
+
+const rowsHtml = data.lines.length
+? data.lines.map(l => `
+<tr>
+<td>${escapeHtml(formatDateFr(l.date))}</td>
+<td>${escapeHtml(l.label)}</td>
+<td style="text-align:right;">${l.unitPrice.toFixed(2)} €</td>
+</tr>
+`).join('')
+: '<tr><td colspan="3" style="text-align:center; color:#64748b;">Aucun passage non facturé pour ce site.</td></tr>';
+
+const logoHtml = c.logoDataUrl
+? `<img src="${c.logoDataUrl}" alt="" style="width:100%; height:100%; object-fit:contain; transform:translate(${crop.x}%, ${crop.y}%) scale(${crop.scale});" />`
+: `<span style="font-size:11px; font-weight:700; color:#005b96;">AZUL</span>`;
+
+document.getElementById('invoiceBody').innerHTML = `
+<div class="inv-sheet" id="invoiceSheet">
+<div class="inv-top">
+<div class="inv-logo-frame">${logoHtml}</div>
+<div class="inv-company-mid">
+<div style="font-size:15px; font-weight:800; color:#005b96;">${escapeHtml(c.name)}</div>
+${c.owner ? `<div>${escapeHtml(c.owner)}</div>` : ''}
+${c.address ? `<div>${escapeHtml(c.address).replace(/\n/g, ', ')}</div>` : ''}
+<div>${[c.phone, c.email].filter(Boolean).map(escapeHtml).join(' • ')}</div>
+<div>${[c.siren ? 'SIREN ' + c.siren : '', c.siret ? 'SIRET ' + c.siret : ''].filter(Boolean).map(escapeHtml).join(' • ')}</div>
+</div>
+<div class="inv-title-big">FACTURE</div>
+</div>
+
+<div class="inv-meta-row">
+<div class="inv-meta-box">
+<div><strong>Facture N° :</strong> ${escapeHtml(data.invNum)}</div>
+<div><strong>Date d'émission :</strong> ${escapeHtml(data.dates.issueDate)}</div>
+<div><strong>Période :</strong> ${escapeHtml(data.dates.period)}</div>
+<div><strong>Site :</strong> ${escapeHtml(s.name)}</div>
+</div>
+<div class="inv-client-box">
+${clientLines.join('<br>') || '<em>Client non renseigné</em>'}
+</div>
+</div>
+
+<table class="inv-table">
+<thead>
+<tr>
+<th style="width:110px;">Date</th>
+<th>Désignation</th>
+<th style="width:110px; text-align:right;">Montant</th>
+</tr>
+</thead>
+<tbody>${rowsHtml}</tbody>
+</table>
+
+<table class="inv-totals">
+<tr>
+<td style="text-align:right; color:#64748b;">Sous-total HT</td>
+<td style="width:120px; text-align:right;">${data.subtotal.toFixed(2)} €</td>
+</tr>
+${data.vatRate > 0 ? `
+<tr>
+<td style="text-align:right; color:#64748b;">TVA (${data.vatRate}%)</td>
+<td style="text-align:right;">${data.vatAmount.toFixed(2)} €</td>
+</tr>` : ''}
+<tr>
+<td style="text-align:right; font-weight:800; font-size:15px;">Total à payer</td>
+<td style="text-align:right; font-weight:800; font-size:15px; color:#005b96;">${data.total.toFixed(2)} €</td>
+</tr>
+</table>
+
+${c.vatNote ? `<div class="inv-vat-note">${escapeHtml(c.vatNote)}</div>` : ''}
+
+<div class="inv-bottom">
+<div>
+<div class="inv-bottom-hd">Règlement &amp; Coordonnées bancaires</div>
+<div class="inv-bottom-bd">
+${c.holder ? `<div><strong>Titulaire :</strong> ${escapeHtml(c.holder)}</div>` : ''}
+${c.iban ? `<div><strong>IBAN :</strong> ${escapeHtml(c.iban)}</div>` : ''}
+${c.bic ? `<div><strong>BIC :</strong> ${escapeHtml(c.bic)}</div>` : ''}
+${!c.holder && !c.iban && !c.bic ? '<div>Virement bancaire à réception.</div>' : ''}
+</div>
+</div>
+<div>
+<div class="inv-bottom-hd">Conditions</div>
+<div class="inv-bottom-bd">
+Paiement comptant ou à réception de facture. Pas d'escompte pour règlement anticipé.
+</div>
+</div>
+</div>
+</div>
+`;
+
+const btnVal = document.getElementById('btnValidateInvoice');
+btnVal.disabled = data.passages.length === 0;
+btnVal.textContent = data.passages.length ? 'Valider la facture' : 'Déjà facturée';
+
+document.getElementById('invoiceModal').classList.remove('hidden');
+}
+
+function validateCurrentInvoice() {
+const site = getActiveSite();
+if (!site) return;
+
+const data = buildInvoiceData(site);
+if (!data.passages.length) {
+alert('Aucun passage non facturé à valider.');
+return;
+}
+
+const confirmedNum = data.invNum;
+const ok = confirm(
+`Valider la facture N° ${confirmedNum} pour "${site.name}" (${data.passages.length} passage(s), ${data.total.toFixed(2)} €) ?\nLe numéro passera automatiquement au suivant.`
+);
+if (!ok) return;
+
+const targetIds = new Set(data.passages.map(p => p.id));
+site.passages = site.passages.map(p => targetIds.has(p.id)
+? { ...p, invoiced: true, invoiceNum: confirmedNum }
+: p
+);
+
+const nextNum = incrementInvoiceNumber(confirmedNum);
+state.company.invoiceNum = nextNum;
+document.getElementById('quickInvNumInput').value = nextNum;
+
+saveState(true);
+renderAll();
+openInvoiceModal();
+}
+function sanitizeFilenamePart(str) {
+return String(str || '')
+.normalize('NFD')
+.replace(/[\u0300-\u036f]/g, '')
+.replace(/[^a-zA-Z0-9_-]+/g, '_')
+.replace(/^_+|_+$/g, '') || 'Document';
+}
+
+function downloadInvoicePdf() {
+const site = getActiveSite();
+if (!site || !window.jspdf?.jsPDF) {
+alert('jsPDF n’est pas disponible.');
+return;
+}
+
+const data = buildInvoiceData(site);
+const { jsPDF } = window.jspdf;
+const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+const c = data.company;
+let y = 48;
+
+doc.setFillColor(0, 91, 150);
+doc.rect(36, 32, 523, 64, 'F');
+doc.setTextColor(255, 255, 255);
+doc.setFontSize(18);
+doc.text(sanitizeFilenamePart(c.name).replace(/_/g, ' '), 50, 62);
+doc.setFontSize(14);
+doc.text('FACTURE', 475, 62);
+
+y = 122;
+doc.setTextColor(15, 23, 42);
+doc.setFontSize(10);
+doc.text(`Facture N° : ${data.invNum}`, 40, y);
+doc.text(`Date d'emission : ${data.dates.issueDate}`, 40, y + 16);
+doc.text(`Periode : ${data.dates.period}`, 40, y + 32);
+doc.text(`Site : ${site.name}`, 310, y);
+
+y = 185;
+doc.setFillColor(0, 91, 150);
+doc.rect(36, y - 14, 523, 22, 'F');
+doc.setTextColor(255, 255, 255);
+doc.text('Date', 46, y);
+doc.text('Designation', 140, y);
+doc.text('Montant', 495, y);
+
+y += 20;
+doc.setTextColor(15, 23, 42);
+data.lines.forEach(line => {
+if (y > 730) {
+doc.addPage();
+y = 50;
+}
+doc.text(formatDateFr(line.date), 46, y);
+doc.text(String(line.label || '').slice(0, 58), 140, y);
+doc.text(`${line.unitPrice.toFixed(2)} EUR`, 490, y);
+y += 18;
+});
+
+y += 14;
+doc.setFontSize(12);
+doc.text(`Total a payer : ${data.total.toFixed(2)} EUR`, 390, y);
+
+if (c.iban || c.bic) {
+y += 36;
+doc.setFontSize(9);
+if (c.holder) doc.text(`Titulaire : ${c.holder}`, 40, y);
+if (c.iban) doc.text(`IBAN : ${c.iban}`, 40, y + 14);
+if (c.bic) doc.text(`BIC : ${c.bic}`, 40, y + 28);
+}
+
+const safeSite = sanitizeFilenamePart(site.name);
+const safeNum = sanitizeFilenamePart(data.invNum);
+doc.save(`${safeSite}_Facture_${safeNum}.pdf`);
+}
+
+function bindEvents() {
+document.getElementById('siteSelect').addEventListener('change', e => {
+state.activeSiteId = e.target.value;
+saveState(true);
+renderAll();
+});
+
+document.getElementById('quickInvNumInput').addEventListener('change', e => {
+state.company.invoiceNum = e.target.value.trim();
+saveState(true);
+});
+
+document.getElementById('btnQuickValidate').addEventListener('click', () => {
+openInvoiceModal();
+validateCurrentInvoice();
+});
+
+document.getElementById('cbSpecial').addEventListener('change', e => {
+document.getElementById('specialDetailBox').classList.toggle('hidden', !e.target.checked);
+});
+
+document.getElementById('btnAddDate').addEventListener('click', () => {
+const site = getActiveSite();
+const dateVal = document.getElementById('dateInput').value;
+if (!site || !dateVal) {
+alert('Choisissez une date d’intervention.');
+return;
+}
+
+const checkedTasks = [...document.querySelectorAll('.task-pills input[type="checkbox"]:checked')].map(cb => cb.value);
+if (!checkedTasks.length) {
+alert('Sélectionnez au moins une prestation.');
+return;
+}
+
+const hasSpecial = checkedTasks.includes('Mission spéciale');
+const specialDetail = hasSpecial ? document.getElementById('specialDetailInput').value.trim() : '';
+const specialPriceRaw = hasSpecial ? document.getElementById('specialPriceInput').value : '';
+const specialPrice = specialPriceRaw !== '' ? Number(specialPriceRaw) : null;
+
+const snap = normalizePriceSnapshot({}, site.prices);
+if (hasSpecial && specialPrice !== null && !Number.isNaN(specialPrice)) {
+snap.special = specialPrice;
+}
+
+site.passages.push({
+id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+date: dateVal,
+tasks: checkedTasks,
+specialDetail,
+specialPrice,
+priceSnapshot: snap,
+invoiced: false,
+invoiceNum: ''
+});
+
+document.getElementById('specialDetailInput').value = '';
+document.getElementById('specialPriceInput').value = '';
+
+saveState(true);
+renderPassages();
+});
+
+document.getElementById('passagesList').addEventListener('click', e => {
+const site = getActiveSite();
+if (!site) return;
+
+const toggleId = e.target.dataset.toggleInv;
+if (toggleId) {
+const p = site.passages.find(x => x.id === toggleId);
+if (p) {
+p.invoiced = !p.invoiced;
+if (p.invoiced && !p.invoiceNum) p.invoiceNum = state.company.invoiceNum || '';
+if (!p.invoiced) p.invoiceNum = '';
+saveState(true);
+renderPassages();
+}
+return;
+}
+
+const delId = e.target.dataset.delPassage;
+if (delId) {
+site.passages = site.passages.filter(x => x.id !== delId);
+saveState(true);
+renderPassages();
+}
+});
+
+document.getElementById('specialList').addEventListener('click', e => {
+const site = getActiveSite();
+const delId = e.target.dataset.delPassage;
+if (!site || !delId) return;
+site.passages = site.passages.filter(x => x.id !== delId);
+saveState(true);
+renderPassages();
+});
+
+document.getElementById('btnOpenCompany').addEventListener('click', openCompanyModal);
+document.getElementById('btnCloseCompany').addEventListener('click', () => document.getElementById('companyModal').classList.add('hidden'));
+document.getElementById('btnSaveCompany').addEventListener('click', saveCompanyModal);
+
+document.getElementById('cLogoFile').addEventListener('change', e => {
+const file = e.target.files?.[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = () => {
+state.company.logoDataUrl = String(reader.result || '');
+syncLogoPreview();
+};
+reader.readAsDataURL(file);
+});
+
+document.getElementById('btnRemoveLogo').addEventListener('click', () => {
+state.company.logoDataUrl = '';
+document.getElementById('cLogoFile').value = '';
+syncLogoPreview();
+});
+
+['cLogoScale', 'cLogoX', 'cLogoY'].forEach(id => {
+document.getElementById(id).addEventListener('input', () => {
+state.company.logoCrop = {
+scale: Number(document.getElementById('cLogoScale').value || 1),
+x: Number(document.getElementById('cLogoX').value || 0),
+y: Number(document.getElementById('cLogoY').value || 0)
+};
+syncLogoPreview();
+});
+});
+
+document.getElementById('btnAddSite').addEventListener('click', () => openSiteModal(true));
+document.getElementById('btnEditSite').addEventListener('click', () => openSiteModal(false));
+document.getElementById('btnCloseSite').addEventListener('click', () => document.getElementById('siteModal').classList.add('hidden'));
+document.getElementById('btnSaveSite').addEventListener('click', saveSiteModal);
+
+document.getElementById('btnDeleteSite').addEventListener('click', () => {
+const site = getActiveSite();
+if (!site || state.sites.length <= 1) return;
+if (!confirm(`Supprimer le site "${site.name}" ?`)) return;
+state.sites = state.sites.filter(s => s.id !== site.id);
+state.activeSiteId = state.sites[0]?.id || null;
+saveState(true);
+renderAll();
+document.getElementById('siteModal').classList.add('hidden');
+});
+
+document.getElementById('btnInvoice').addEventListener('click', openInvoiceModal);
+document.getElementById('btnCloseInvoice').addEventListener('click', () => document.getElementById('invoiceModal').classList.add('hidden'));
+document.getElementById('btnValidateInvoice').addEventListener('click', validateCurrentInvoice);
+document.getElementById('btnDownloadPdf').addEventListener('click', downloadInvoicePdf);
+}
+
+(function init() {
+try {
+const raw = localStorage.getItem(STORAGE_KEY);
+if (raw) {
+const parsed = JSON.parse(raw);
+const def = createDefaultState();
+state = {
+...def,
+...parsed,
+company: {
+...def.company,
+...(parsed.company || {}),
+logoCrop: { ...def.company.logoCrop, ...(parsed.company?.logoCrop || {}) }
+}
+};
+}
+} catch (e) {
+console.warn('Lecture localStorage impossible :', e);
+}
+
+if (!Array.isArray(state.sites) || !state.sites.length) {
+state.sites = createDefaultState().sites;
+}
+state.sites.forEach(migratePassages);
+if (!state.activeSiteId || !state.sites.some(s => s.id === state.activeSiteId)) {
+state.activeSiteId = state.sites[0].id;
+}
+
+const today = new Date().toISOString().slice(0, 10);
+document.getElementById('dateInput').value = today;
+
+bindEvents();
+renderAll();
+initFirebase();
+})();
 </script>
 </body>
 </html>
