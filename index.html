@@ -130,6 +130,7 @@ textarea { height:62px; padding:9px 11px; }
 <div class="backup-row">
 <button type="button" class="btn-site" id="btnExportJson">💾 Sauvegarder (JSON)</button>
 <button type="button" class="btn-site" id="btnImportJson">📂 Restaurer (JSON)</button>
+<button type="button" class="btn-site" style="grid-column:span 2;background:var(--blue-soft);color:var(--blue);border-color:var(--blue);" id="btnSyncCloud">🔄 Sauvegarder &amp; Synchroniser (PC)</button>
 <input type="file" id="importJsonFile" accept="application/json,.json" class="hidden" />
 </div>
 <div class="list" id="passagesList"></div>
@@ -778,6 +779,25 @@ showApp("Mode local (hors ligne)");
 showAuth("");
 }
 });
+
+$("btnSyncCloud").onclick = async () => {
+if (!auth.currentUser) {
+alert("Connectez-vous d'abord avec votre compte e-mail pour synchroniser.");
+return;
+}
+const btn = $("btnSyncCloud");
+btn.textContent = "⏳ Synchronisation en cours...";
+btn.disabled = true;
+try {
+await azulPushLocalToCloud();
+btn.textContent = "✅ Synchronisé !";
+setTimeout(() => { btn.textContent = "🔄 Sauvegarder & Synchroniser (PC)"; btn.disabled = false; }, 2000);
+} catch (err) {
+alert("Erreur de synchronisation : " + (err.message || err));
+btn.textContent = "🔄 Sauvegarder & Synchroniser (PC)";
+btn.disabled = false;
+}
+};
 
 try {
 $("dateInput").value = new Date().toISOString().slice(0, 10);
